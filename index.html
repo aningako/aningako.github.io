@@ -106,7 +106,10 @@
   .stack span::before{content:"▸ ";color:var(--green)}
   .links{display:flex;flex-wrap:wrap;gap:8px 20px}
   footer{margin-top:18px;text-align:center;color:var(--mute);font-size:12px}
-  .boot{color:var(--dim);font-size:12px;margin-bottom:14px;min-height:5.2em}
+  .boot .geo{color:var(--cyan)} .boot .num{color:var(--amber)}
+  .stat{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .stat b{color:var(--green);font-weight:400}
+  .boot{color:var(--dim);font-size:12px;margin-bottom:14px;min-height:6.9em}
   .boot .ok{color:var(--green)}
   @media (prefers-reduced-motion:reduce){.cursor{animation:none}.card{transition:none}#rain{display:none}}
 </style>
@@ -189,7 +192,7 @@
       <div class="cmd"><span class="p">❯</span> <span class="cursor" aria-hidden="true"></span></div>
     </div>
   </div>
-  <footer>made by aning · hosted on GitHub Pages</footer>
+  <footer><span class="stat"><span>made by aning · hosted on GitHub Pages</span><span id="visits" hidden>visits: <b></b></span></span></footer>
 </main>
 
 <script>
@@ -269,9 +272,45 @@ const bootLines = [
   "[ <span class='ok'>OK</span> ] reached target projects.target",
   "login: aning — last login from /dev/null",
 ];
+const OG = /[?&]og\b/.test(location.search);   // og.png capture: never show the capturing machine's location
 const boot = document.getElementById("boot");
 if (reduce) boot.innerHTML = bootLines.join("<br>");
 else bootLines.forEach((l, i) => setTimeout(() => boot.innerHTML += (i ? "<br>" : "") + l, 180 + i * 260));
+
+// visitor counter (abacus, counts each browser once a day) + visitor's own location (ipwho.is, shown only to them, not stored)
+const COUNTER = "https://abacus.jasoncameron.dev";
+async function visitorInfo(){
+  if (OG) return;
+  const bootDone = new Promise(r => setTimeout(r, reduce ? 0 : 180 + bootLines.length * 260));
+  const today = new Date().toISOString().slice(0, 10);
+  let seen = null; try { seen = localStorage.getItem("visit-day"); } catch {}
+  const countP = fetch(`${COUNTER}/${seen === today ? "get" : "hit"}/aningako-github-io/site-visits`)
+    .then(r => r.ok ? r.json() : null).then(d => { if (d && seen !== today) { try { localStorage.setItem("visit-day", today); } catch {} } return d ? d.value : null; })
+    .catch(() => null);
+  const geoP = fetch("https://ipwho.is/").then(r => r.json()).then(d => d && d.success ? d : null).catch(() => null);
+  const [count, geo] = await Promise.all([countP, geoP]);
+  await bootDone;
+  if (count != null) {
+    const v = document.getElementById("visits"); v.querySelector("b").textContent = count.toLocaleString(); v.hidden = false;
+  }
+  if (!geo && count == null) return;
+  const line = document.createElement("span");
+  line.append(document.createElement("br"), "[ ");
+  const ok = document.createElement("span"); ok.className = "ok"; ok.textContent = "OK"; line.append(ok, " ] guest connected");
+  if (geo) {
+    const where = [geo.city, geo.country_code].filter(Boolean).join(", ");
+    const g = document.createElement("span"); g.className = "geo";
+    g.textContent = `${where}${geo.flag && geo.flag.emoji ? " " + geo.flag.emoji : ""}`;
+    line.append(" from ", g);
+    if (geo.connection && geo.connection.isp) line.append(` via ${geo.connection.isp}`);
+  }
+  if (count != null) {
+    const n = document.createElement("span"); n.className = "num"; n.textContent = "#" + String(count).padStart(6, "0");
+    line.append(" · visitor ", n);
+  }
+  boot.append(line);
+}
+visitorInfo();
 
 // matrix rain
 (function(){
