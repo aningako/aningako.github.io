@@ -92,6 +92,16 @@
   .filters button:hover{color:var(--green)}
   .filters button[aria-pressed=true]:hover{color:#000}
 
+  .log{margin:0;display:grid;gap:14px}
+  .job{border-left:2px solid var(--green);padding:2px 0 2px 14px}
+  .job.old{border-left-color:var(--line2)}
+  .job .when{color:var(--amber);font-size:12px}
+  .job .role{color:#fff;font-weight:700}
+  .job .role a{color:var(--green2);font-weight:400}
+  .job ul{list-style:none;margin:6px 0 0;padding:0}
+  .job li{color:#a9d8bb}
+  .job li::before{content:"▸ ";color:var(--green)}
+  .job li b{color:var(--fg);font-weight:400}
   .stack{display:flex;flex-wrap:wrap;gap:6px 18px}
   .stack span::before{content:"▸ ";color:var(--green)}
   .links{display:flex;flex-wrap:wrap;gap:8px 20px}
@@ -126,6 +136,25 @@
           <dt>runs</dt><dd>Parrot OS · Kali · WSL · Hyper terminal</dd>
           <dt>location</dt><dd><span class="muted">/dev/null</span></dd>
         </dl>
+      </div>
+
+      <div class="cmd"><span class="p">❯</span> <span class="c">cat</span> <span class="path">experience.log</span></div>
+      <div class="out log">
+        <div class="job">
+          <div class="when">[2019-11 → present]</div>
+          <div class="role">Operator @ Skydev Solutions <a href="https://skydev.solutions" rel="noopener">skydev.solutions ↗</a></div>
+          <ul>
+            <li><b>SysAdmin / DevOps</b>: Linux servers, deployments, keeping things up</li>
+            <li><b>Google Cloud (GCP)</b>: cloud infrastructure and resources</li>
+            <li><b>Networking &amp; VPN</b>: pfSense, OpenVPN, WireGuard</li>
+            <li><b>Security &amp; monitoring</b>: security assessments, alerting, SSL/TLS</li>
+          </ul>
+        </div>
+        <div class="job old">
+          <div class="when">[roots]</div>
+          <div class="role">Slackware &amp; BackTrack operator</div>
+          <ul><li>old-school Linux, before Kali and Parrot were a thing</li></ul>
+        </div>
       </div>
 
       <div class="cmd"><span class="p">❯</span> <span class="c">ls -la</span> <span class="path">~/projects/</span></div>
@@ -165,17 +194,17 @@
 
 <script>
 const PROJECTS = [
-  {repo:"tiktok-webos", name:"TikTok for webOS", cat:"tv", tags:["lg-tv","homebrew","video"],
+  {repo:"tiktok-webos", rel:true, name:"TikTok for webOS", cat:"tv", tags:["lg-tv","homebrew","video"],
    desc:"TikTok on your LG TV. Remote-friendly feed with smooth playback, built to dodge the TV's video decoder limits."},
-  {repo:"iptv-webos", name:"IPTV Player", cat:"tv", tags:["lg-tv","homebrew","live tv"],
+  {repo:"iptv-webos", rel:true, name:"IPTV Player", cat:"tv", tags:["lg-tv","homebrew","live tv"],
    desc:"IPTV player for LG TVs with a built-in playlist, channel list and remote-first controls."},
-  {repo:"sshterm-webos", name:"SSH Terminal", cat:"tv", tags:["lg-tv","homebrew","ssh"],
+  {repo:"sshterm-webos", rel:true, name:"SSH Terminal", cat:"tv", tags:["lg-tv","homebrew","ssh"],
    desc:"A real SSH client on your TV. Connect to your servers from the couch."},
-  {repo:"openvpn-webos", name:"OpenVPN for webOS", cat:"tv", tags:["lg-tv","homebrew","vpn"],
+  {repo:"openvpn-webos", rel:true, name:"OpenVPN for webOS", cat:"tv", tags:["lg-tv","homebrew","vpn"],
    desc:"OpenVPN client for LG TVs. Import your .ovpn profile and connect from the TV."},
-  {repo:"hyper-boom", name:"hyper-boom", cat:"term", tags:["hyper","plugin","terminal"],
+  {repo:"hyper-boom", rel:true, name:"hyper-boom", cat:"term", tags:["hyper","plugin","terminal"],
    desc:"Typing explosions for the Hyper terminal. Rainbow sparks with `wow`, optional screen shake with `shake`."},
-  {repo:"digital-rain-screensaver", name:"Digital Rain", cat:"win", tags:["windows","screensaver","c#"],
+  {repo:"digital-rain-screensaver", rel:true, name:"Digital Rain", cat:"win", tags:["windows","screensaver","c#"],
    desc:"Green falling-character code rain screensaver for Windows 10/11."},
   {repo:"yt-adskip-userscript", name:"YT AdSkip", cat:"web", tags:["userscript","youtube"],
    desc:"Lightweight userscript that hides YouTube ads and fast-skips video ads using only DOM/CSS, with no request tampering."},
@@ -195,7 +224,7 @@ grid.innerHTML = PROJECTS.map(p => `
     <div class="tags">${p.tags.map(t => `<span class="tag ${KIND[p.cat]}">${esc(t)}</span>`).join("")}</div>
     <div class="actions">
       <a class="btn" href="https://github.com/aningako/${p.repo}" rel="noopener">source</a>
-      <a class="btn dl" data-dl hidden rel="noopener">download</a>
+      <a class="btn dl" data-dl ${p.rel ? `href="https://github.com/aningako/${p.repo}/releases/latest"` : "hidden"} rel="noopener">download</a>
       <span class="ver" data-ver></span>
     </div>
   </article>`).join("");
