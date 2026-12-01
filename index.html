@@ -387,6 +387,12 @@ visitorInfo();
     const trend = k >= 0 && v[k + 1] != null ? (v[k + 1] > v[k] ? 'rising' : 'falling') : '';
     const mo = moon(), wind = Math.round(c.wind_speed_10m), gust = Math.round(c.wind_gusts_10m), wave = mc.wave_height, rain = d.precipitation_probability_max[0];
     st.remove();
+    const tz = { timeZone: 'Asia/Manila' };
+    const dt = el('div', 'muted');
+    dt.append('date: ', el('b', null, new Date().toLocaleDateString('en-US', { ...tz, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })),
+      ' · updated ' + new Date().toLocaleTimeString('en-US', { ...tz, hour: 'numeric', minute: '2-digit' }) + ' PH time');
+    dt.querySelector('b').style.color = 'var(--fg)'; dt.querySelector('b').style.fontWeight = '400';
+    box.append(dt);
     const g = el('div', 'fg');
     [['weather', (WMO[c.weather_code] || 'code ' + c.weather_code) + ', ' + Math.round(c.temperature_2m) + '°C'],
      ['wind', wind + ' km/h ' + compass(c.wind_direction_10m) + ' (gusts ' + gust + ')'],
