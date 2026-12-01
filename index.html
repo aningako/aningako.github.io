@@ -105,6 +105,14 @@
   .stack{display:flex;flex-wrap:wrap;gap:6px 18px}
   .stack span::before{content:"▸ ";color:var(--green)}
   .links{display:flex;flex-wrap:wrap;gap:8px 20px}
+  .fish .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 18px;margin:4px 0 8px}
+  .fish .fg span{color:var(--dim)} .fish .fg b{color:var(--fg);font-weight:400}
+  .fish .ok{color:var(--green)} .fish .warn{color:var(--amber)} .fish .bad{color:var(--red)}
+  .fish .times{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px} .fish .times i{font-style:normal;color:var(--dim)}
+  .fish .sp{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:6px}
+  .fish .sp div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#a9d8bb;font-size:13px}
+  .fish .sp b{color:#fff;display:block}
+  .fish .h{color:var(--cyan);margin-top:10px}
   footer{margin-top:18px;text-align:center;color:var(--mute);font-size:12px}
   .boot .geo{color:var(--cyan)} .boot .num{color:var(--amber)}
   .stat{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -175,6 +183,12 @@
       <div class="out stack">
         <span>JavaScript</span><span>C#</span><span>Bash / zsh</span><span>Python</span><span>webOS / Enact</span>
         <span>Docker</span><span>Linux</span><span>nmap · nuclei · ZAP</span><span>pfSense</span>
+      </div>
+
+      <div class="cmd"><span class="p">❯</span> <span class="c">./fishing</span> <span class="path">--spot mawalaan --live</span></div>
+      <div class="out fish" id="fish">
+        <div class="muted"># because i luv to fish - Mawalaan (Malawaan Park), Subic Bay</div>
+        <div class="muted" id="fish-status">fetching conditions...</div>
       </div>
 
       <div class="cmd"><span class="p">❯</span> <span class="c">cat</span> <span class="path">install-tv-apps.md</span></div>
@@ -335,6 +349,75 @@ visitorInfo();
       drops[i]++;
     }
   })(0);
+})();
+
+// ---- ./fishing: live conditions at Mawalaan (Malawaan Park), Subic Bay - Open-Meteo, no key ----
+(function () {
+  const box = document.getElementById('fish'), st = document.getElementById('fish-status');
+  if (!box) return;
+  const WMO = {0:'clear',1:'mostly clear',2:'partly cloudy',3:'cloudy',45:'fog',48:'fog',51:'drizzle',53:'drizzle',55:'drizzle',61:'light rain',63:'rain',65:'heavy rain',80:'showers',81:'showers',82:'heavy showers',95:'thunderstorm',96:'thunderstorm',99:'thunderstorm'};
+  const compass = d => ['N','NE','E','SE','S','SW','W','NW'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
+  const hm = iso => { const [h, m] = iso.slice(11, 16).split(':'); return ((+h % 12) || 12) + ':' + m + (+h < 12 ? ' AM' : ' PM'); };
+  const manila = d => new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 16);
+  const at = iso => new Date(iso + ':00+08:00');
+  const moon = () => { const age = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588853;
+    const n = ['new moon','waxing crescent','first quarter','waxing gibbous','full moon','waning gibbous','last quarter','waning crescent'];
+    const i = Math.floor(age / 29.530588853 * 8 + .5) % 8; return { name: n[i], strong: i === 0 || i === 4 }; };
+  const SPECIES = [
+    ['Talakitok (trevally)','open water off the port, rocks, river mouth','live small fish (galunggong, sapsap)','metal jig / spoon 20-40 g, popper at dawn','dawn, dusk, moving tide'],
+    ['Maya-maya / mangrove jack','pier posts, rocks, Malawaan river mouth','live shrimp, cut sardine','soft plastic shad 3-4 in, small crankbait','dusk into night, incoming tide'],
+    ['Apahap (barramundi)','river mouth, murky water after rain','live shrimp or mullet (banak)','minnow / hardbody, slow twitch','dawn, dusk, night; rainy days'],
+    ['Lapu-lapu (grouper)','rocks and structure on the bottom','cut squid, sardine, live fish','soft plastic on a jighead; strong leader','all day, best at tide changes'],
+    ['Pusit (squid)','pier and seawall under lights','none - use the jig','egi squid jig 2.5-3.0, lift-and-drop','night, calm water, darker moon'],
+    ['Tursilyo (barracuda)','open water, channel edges','whole sardine or strip bait','long silver minnow or spoon; wire leader','early morning, moving tide'],
+    ['Samaral / sapsap','seaweed, rocks, shallow flats','bread dough, lumot, small shrimp','no lure - size 10-12 hooks, float','morning, rising tide']];
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const W = 'https://api.open-meteo.com/v1/forecast?latitude=14.81&longitude=120.285&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=sunrise,sunset,precipitation_probability_max&timezone=Asia%2FManila&forecast_days=2';
+  const M = 'https://marine-api.open-meteo.com/v1/marine?latitude=14.805&longitude=120.275&current=wave_height,sea_surface_temperature&hourly=sea_level_height_msl&timezone=Asia%2FManila&forecast_days=2';
+  Promise.all([fetch(W).then(r => r.json()), fetch(M).then(r => r.json())]).then(([w, m]) => {
+    const c = w.current, d = w.daily, mc = m.current || {}, now = manila(new Date());
+    const t = m.hourly.time, v = m.hourly.sea_level_height_msl, turns = [];
+    for (let i = 1; i < v.length - 1 && turns.length < 4; i++) {
+      if (v[i] == null || t[i].slice(0, 13) < now.slice(0, 13)) continue;
+      if (v[i] >= v[i - 1] && v[i] > v[i + 1]) turns.push({ t: t[i], k: 'high' });
+      else if (v[i] <= v[i - 1] && v[i] < v[i + 1]) turns.push({ t: t[i], k: 'low' });
+    }
+    const k = t.findIndex(x => x.slice(0, 13) === now.slice(0, 13));
+    const trend = k >= 0 && v[k + 1] != null ? (v[k + 1] > v[k] ? 'rising' : 'falling') : '';
+    const mo = moon(), wind = Math.round(c.wind_speed_10m), gust = Math.round(c.wind_gusts_10m), wave = mc.wave_height, rain = d.precipitation_probability_max[0];
+    st.remove();
+    const g = el('div', 'fg');
+    [['weather', (WMO[c.weather_code] || 'code ' + c.weather_code) + ', ' + Math.round(c.temperature_2m) + '°C'],
+     ['wind', wind + ' km/h ' + compass(c.wind_direction_10m) + ' (gusts ' + gust + ')'],
+     ['waves', wave != null ? wave.toFixed(1) + ' m' : '-'], ['sea temp', mc.sea_surface_temperature != null ? mc.sea_surface_temperature.toFixed(1) + '°C' : '-'],
+     ['tide' + (trend ? ' (' + trend + ')' : ''), turns.slice(0, 2).map(x => x.k + ' ' + hm(x.t)).join(', ') || '-'],
+     ['rain today', rain + '%'], ['sun', hm(d.sunrise[0]) + ' / ' + hm(d.sunset[0])], ['moon', mo.name + (mo.strong ? ' (strong tides)' : '')]
+    ].forEach(([a, b]) => { const s = el('div'); s.append(el('span', null, a + ': '), el('b', null, b)); g.append(s); });
+    box.append(g);
+    const bad = wind > 30 || gust > 45 || (wave != null && wave > 1.2) || rain >= 80;
+    const ok = !bad && (wind > 18 || gust > 32 || (wave != null && wave > .7) || rain >= 50);
+    const vd = el('div'); vd.append('verdict: ', el('span', bad ? 'bad' : ok ? 'warn' : 'ok', bad ? 'rough - stay on shore or skip' : ok ? 'fishable, but windy / rainy' : 'good fishing weather'));
+    box.append(vd);
+    const win = [];
+    const add = (c0, why) => { const a = new Date(c0.getTime() - 3600e3), b = new Date(c0.getTime() + 3600e3); if (manila(b) > now) win.push({ a, b, why }); };
+    [0, 1].forEach(i => { add(at(d.sunrise[i]), 'dawn'); add(at(d.sunset[i]), 'dusk'); });
+    turns.forEach(x => add(at(x.t), x.k + ' tide turning'));
+    win.sort((x, y) => x.a - y.a);
+    box.append(el('div', 'h', '# best feeding times (next 24 h)'));
+    const tm = el('div', 'times');
+    win.filter(x => x.a - new Date() < 24 * 3600e3).slice(0, 6).forEach(x => { const s = el('span'); s.append(hm(manila(x.a)) + ' - ' + hm(manila(x.b)) + ' ', el('i', null, x.why)); tm.append(s); });
+    box.append(tm);
+    const pick = rain >= 60 ? 'rainy / murky water: apahap and mangrove jack at the river mouth - live shrimp or a noisy, bright lure.'
+      : (wind > 22 || (wave != null && wave > .8)) ? 'windy: fish the sheltered side of the pier - cut squid or sardine on the bottom for lapu-lapu and maya-maya.'
+      : /new|crescent/.test(mo.name) ? 'dark moon nights: squid under the pier lights with an egi jig, trevally on poppers at dawn.'
+      : 'calm and clear: metal jig or popper for talakitok at dawn, soft plastics around the pier posts at dusk.';
+    const p = el('div'); p.append(el('span', 'warn', "today's pick: "), pick); box.append(p);
+    box.append(el('div', 'h', '# what you can catch there - and what to use'));
+    const sp = el('div', 'sp');
+    SPECIES.forEach(([n, where, bait, lure, when]) => { const d0 = el('div'); d0.append(el('b', null, n), 'where: ' + where, el('br'), 'bait: ' + bait, el('br'), 'lure: ' + lure, el('br'), 'when: ' + when); sp.append(d0); });
+    box.append(sp);
+    box.append(el('div', 'muted', '# check SBMA rules first - some Freeport piers and port areas are no-fishing zones. data: open-meteo.com'));
+  }).catch(() => { st.textContent = 'could not reach the forecast right now - try again later'; });
 })();
 </script>
 </body>
