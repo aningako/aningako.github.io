@@ -113,6 +113,7 @@
   .fish .sp div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#a9d8bb;font-size:13px}
   .fish .sp b{color:#fff;display:block}
   .fish .h{color:var(--cyan);margin-top:10px}
+  .fish .score{font-size:17px;margin:6px 0 2px;letter-spacing:.5px} .fish .score .off{color:var(--mute)}
   footer{margin-top:18px;text-align:center;color:var(--mute);font-size:12px}
   .boot .geo{color:var(--cyan)} .boot .num{color:var(--amber)}
   .stat{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -394,10 +395,20 @@ visitorInfo();
      ['rain today', rain + '%'], ['sun', hm(d.sunrise[0]) + ' / ' + hm(d.sunset[0])], ['moon', mo.name + (mo.strong ? ' (strong tides)' : '')]
     ].forEach(([a, b]) => { const s = el('div'); s.append(el('span', null, a + ': '), el('b', null, b)); g.append(s); });
     box.append(g);
-    const bad = wind > 30 || gust > 45 || (wave != null && wave > 1.2) || rain >= 80;
-    const ok = !bad && (wind > 18 || gust > 32 || (wave != null && wave > .7) || rain >= 50);
-    const vd = el('div'); vd.append('verdict: ', el('span', bad ? 'bad' : ok ? 'warn' : 'ok', bad ? 'rough - stay on shore or skip' : ok ? 'fishable, but windy / rainy' : 'good fishing weather'));
-    box.append(vd);
+    // fishing score 1-5
+    let sc = 5;
+    sc -= (wind > 30 || gust > 45) ? 2 : (wind > 18 || gust > 32) ? 1 : 0;
+    sc -= wave == null ? 0 : wave > 1.2 ? 2 : wave > .7 ? 1 : 0;
+    sc -= rain >= 80 ? 2 : rain >= 50 ? 1 : 0;
+    if (mo.strong) sc += 1;
+    if (c.weather_code >= 95) sc = 1;
+    sc = Math.max(1, Math.min(5, sc));
+    const LBL = ['', "don't go", 'poor', 'fair', 'good', 'excellent'];
+    const cls = sc <= 2 ? 'bad' : sc === 3 ? 'warn' : 'ok';
+    const sd = el('div', 'score'); sd.append('fish score: ');
+    for (let i = 1; i <= 5; i++) sd.append(el('span', i <= sc ? cls : 'off', '><> '));
+    sd.append(el('span', cls, sc + '/5 ' + LBL[sc]));
+    box.append(sd);
     const win = [];
     const add = (c0, why) => { const a = new Date(c0.getTime() - 3600e3), b = new Date(c0.getTime() + 3600e3); if (manila(b) > now) win.push({ a, b, why }); };
     [0, 1].forEach(i => { add(at(d.sunrise[i]), 'dawn'); add(at(d.sunset[i]), 'dusk'); });
