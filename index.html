@@ -294,6 +294,31 @@ const boot = document.getElementById("boot");
 if (reduce) boot.innerHTML = bootLines.join("<br>");
 else bootLines.forEach((l, i) => setTimeout(() => boot.innerHTML += (i ? "<br>" : "") + l, 180 + i * 260));
 
+// visitor's own machine (browser-side only, shown only to them, not sent anywhere)
+async function sysInfo(){
+  const ua = navigator.userAgent, d = navigator.userAgentData;
+  let os = "unknown os", br = "";
+  let hi = null; try { if (d && d.getHighEntropyValues) hi = await d.getHighEntropyValues(["platformVersion", "fullVersionList"]); } catch {}
+  const pv = hi && hi.platformVersion ? hi.platformVersion.split(".").map(Number) : null;
+  if (/Windows/.test(ua)) os = pv ? (pv[0] >= 13 ? "Windows 11" : "Windows 10") : "Windows";
+  else if (/iPhone|iPad|iPod/.test(ua)) { const m = ua.match(/OS (\d+)[_.](\d+)/); os = (/iPad/.test(ua) ? "iPadOS " : "iOS ") + (m ? m[1] + "." + m[2] : ""); }
+  else if (/Macintosh/.test(ua)) os = navigator.maxTouchPoints > 1 ? "iPadOS" : "macOS" + (pv ? " " + pv[0] + (pv[1] ? "." + pv[1] : "") : "");
+  else if (/Android/.test(ua)) { const m = ua.match(/Android (\d+(\.\d+)?)/); os = "Android" + (m ? " " + m[1] : ""); }
+  else if (/CrOS/.test(ua)) os = "ChromeOS";
+  else if (/Web0S|webOS/.test(ua)) os = "webOS";
+  else if (/Linux/.test(ua)) os = "Linux";
+  const b = [[/Edg\/(\d+)/, "Edge"], [/OPR\/(\d+)/, "Opera"], [/SamsungBrowser\/(\d+)/, "Samsung Internet"], [/Firefox\/(\d+)/, "Firefox"],
+             [/FxiOS\/(\d+)/, "Firefox"], [/CriOS\/(\d+)/, "Chrome"], [/Chrome\/(\d+)/, "Chrome"], [/Version\/(\d+).*Safari/, "Safari"]];
+  for (const [re, n] of b) { const m = ua.match(re); if (m) { br = n + " " + m[1]; break; } }
+  if (d && d.brands && /Chrome/.test(br)) { const x = d.brands.find(x => /Brave/.test(x.brand)); if (x) br = "Brave " + x.version; }
+  const bits = [os, br];
+  if (navigator.hardwareConcurrency) bits.push(navigator.hardwareConcurrency + " cores");
+  if (navigator.deviceMemory) bits.push((navigator.deviceMemory >= 8 ? "8+" : navigator.deviceMemory) + " GB");
+  bits.push(`${screen.width}x${screen.height}`);
+  if (navigator.language) bits.push(navigator.language);
+  return bits.filter(Boolean).join(" · ");
+}
+
 // visitor counter (abacus, counts each browser once a day) + visitor's own location (ipwho.is, shown only to them, not stored)
 const COUNTER = "https://abacus.jasoncameron.dev";
 async function visitorInfo(){
@@ -305,7 +330,7 @@ async function visitorInfo(){
     .then(r => r.ok ? r.json() : null).then(d => { if (d && seen !== today) { try { localStorage.setItem("visit-day", today); } catch {} } return d ? d.value : null; })
     .catch(() => null);
   const geoP = fetch("https://ipwho.is/").then(r => r.json()).then(d => d && d.success ? d : null).catch(() => null);
-  const [count, geo] = await Promise.all([countP, geoP]);
+  const [count, geo, sys] = await Promise.all([countP, geoP, sysInfo().catch(() => null)]);
   await bootDone;
   if (count != null) {
     const v = document.getElementById("visits"); v.querySelector("b").textContent = count.toLocaleString(); v.hidden = false;
@@ -324,6 +349,11 @@ async function visitorInfo(){
   if (count != null) {
     const n = document.createElement("span"); n.className = "num"; n.textContent = "#" + String(count).padStart(6, "0");
     line.append(" · visitor ", n);
+  }
+  if (sys) {
+    line.append(document.createElement("br"), "[ ");
+    const ok2 = document.createElement("span"); ok2.className = "ok"; ok2.textContent = "OK"; line.append(ok2, " ] guest sys: ");
+    const sy = document.createElement("span"); sy.className = "geo"; sy.textContent = sys; line.append(sy);
   }
   boot.append(line);
 }
