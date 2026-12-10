@@ -114,7 +114,7 @@
   .fish .sp div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#a9d8bb;font-size:13px}
   .fish .sp b{color:#fff;display:block}
   .fish .h{color:var(--cyan);margin-top:10px}
-  .fish .score{font-size:17px;margin:6px 0 2px;letter-spacing:.5px} .fish .score .off{color:var(--mute)}
+  .fish .score{font-size:17px;margin:6px 0 2px;letter-spacing:.5px} .fish .score .off{color:var(--mute)} .fish .score b{font-weight:400} .fish .score .row{font-size:12px;letter-spacing:0;white-space:nowrap}
   footer{margin-top:18px;text-align:center;color:var(--mute);font-size:12px}
   .boot .geo{color:var(--cyan)} .boot .num{color:var(--amber)}
   .stat{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -432,19 +432,20 @@ visitorInfo();
      ['rain today', rain + '%'], ['sun', hm(d.sunrise[0]) + ' / ' + hm(d.sunset[0])], ['moon', mo.name + (mo.strong ? ' (strong tides)' : '')]
     ].forEach(([a, b]) => { const s = el('div'); s.append(el('span', null, a + ': '), el('b', null, b)); g.append(s); });
     box.append(g);
-    // fishing score 1-5
-    let sc = 5;
-    sc -= (wind > 30 || gust > 45) ? 2 : (wind > 18 || gust > 32) ? 1 : 0;
-    sc -= wave == null ? 0 : wave > 1.2 ? 2 : wave > .7 ? 1 : 0;
-    sc -= rain >= 80 ? 2 : rain >= 50 ? 1 : 0;
+    // fishing score 1-10
+    let sc = 9;
+    sc -= (wind > 30 || gust > 45) ? 4 : (wind > 24 || gust > 38) ? 3 : (wind > 18 || gust > 32) ? 2 : (wind > 12 || gust > 24) ? 1 : 0;
+    sc -= wave == null ? 0 : wave > 1.5 ? 4 : wave > 1.2 ? 3 : wave > .9 ? 2 : wave > .6 ? 1 : 0;
+    sc -= rain >= 80 ? 3 : rain >= 60 ? 2 : rain >= 40 ? 1 : 0;
     if (mo.strong) sc += 1;
     if (c.weather_code >= 95) sc = 1;
-    sc = Math.max(1, Math.min(5, sc));
-    const LBL = ['', "don't go", 'poor', 'fair', 'good', 'excellent'];
-    const cls = sc <= 2 ? 'bad' : sc === 3 ? 'warn' : 'ok';
-    const sd = el('div', 'score'); sd.append('fish score: ');
-    for (let i = 1; i <= 5; i++) sd.append(el('span', i <= sc ? cls : 'off', '><> '));
-    sd.append(el('span', cls, sc + '/5 ' + LBL[sc]));
+    sc = Math.max(1, Math.min(10, sc));
+    const LBL = ['', "don't go", "don't go", 'poor', 'poor', 'fair', 'fair', 'good', 'good', 'excellent', 'excellent'];
+    const cls = sc <= 4 ? 'bad' : sc <= 6 ? 'warn' : 'ok';
+    const sd = el('div', 'score'); sd.append('fish score: ', el('b', cls, sc + '/10 ' + LBL[sc]), el('br'));
+    const row = el('span', 'row');
+    for (let i = 1; i <= 10; i++) row.append(el('span', i <= sc ? cls : 'off', '><>'), ' ');
+    sd.append(row);
     box.append(sd);
     const win = [];
     const add = (c0, why) => { const a = new Date(c0.getTime() - 3600e3), b = new Date(c0.getTime() + 3600e3); if (manila(b) > now) win.push({ a, b, why }); };
