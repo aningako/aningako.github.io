@@ -79,6 +79,7 @@
   .tag.win{color:#5fafff;border-color:rgba(95,175,255,.35)}
   .tag.term{color:var(--pink);border-color:rgba(255,126,219,.35)}
   .tag.web{color:var(--amber);border-color:rgba(255,203,107,.35)}
+  .tag.app{color:#6ee787;border-color:rgba(110,231,135,.35)}
   .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .btn{font:inherit;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--line2);color:var(--fg);background:rgba(0,0,0,.3)}
   .btn:hover{border-color:var(--green);color:var(--green);text-decoration:none}
@@ -178,6 +179,7 @@
         <button type="button" data-f="term" aria-pressed="false">terminal</button>
         <button type="button" data-f="win" aria-pressed="false">windows</button>
         <button type="button" data-f="web" aria-pressed="false">web</button>
+        <button type="button" data-f="app" aria-pressed="false">app</button>
       </div>
       <div class="grid" id="grid"></div>
 
@@ -214,6 +216,9 @@
 
 <script>
 const PROJECTS = [
+  {repo:"hookcast", name:"HookCast", cat:"app", tags:["flutter","fishing","forecast"],
+   live:"https://aningako.github.io/hookcast/",
+   desc:"Surf & shore fishing forecast for the Zambales–Bataan coast — solunar bite windows, live tides, fish scoring, rig & knot guides. One Flutter codebase: Android, iOS, desktop & web."},
   {repo:"tiktok-webos", rel:true, name:"TikTok for webOS", cat:"tv", tags:["lg-tv","homebrew","video"],
    desc:"TikTok on your LG TV. Remote-friendly feed with smooth playback, built to dodge the TV's video decoder limits."},
   {repo:"iptv-webos", rel:true, name:"IPTV Player", cat:"tv", tags:["lg-tv","homebrew","live tv"],
@@ -231,7 +236,7 @@ const PROJECTS = [
   {repo:"pfsense-theme-terminal", name:"pfSense Terminal theme", cat:"web", tags:["pfsense","css","theme"],
    desc:"Black-and-green \"Terminal\" CSS theme for the pfSense web UI."},
 ];
-const KIND = {tv:"tv", term:"term", win:"win", web:"web"};
+const KIND = {tv:"tv", term:"term", win:"win", web:"web", app:"app"};
 const grid = document.getElementById("grid");
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code class="out">$1</code>');
@@ -245,6 +250,7 @@ grid.innerHTML = PROJECTS.map(p => `
     <div class="actions">
       <a class="btn" href="https://github.com/aningako/${p.repo}" rel="noopener">source</a>
       <a class="btn dl" data-dl ${p.rel ? `href="https://github.com/aningako/${p.repo}/releases/latest"` : "hidden"} rel="noopener">download</a>
+      ${p.live ? `<a class="btn" href="${p.live}" rel="noopener">live</a>` : ""}
       <span class="ver" data-ver></span>
     </div>
   </article>`).join("");
