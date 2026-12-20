@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aning · 404</title>
+<meta name="theme-color" content="#050807">
+<script>
+  // /ip/8.8.8.8 or /ip/github.com -> /ip/?8.8.8.8
+  (function () {
+    var m = location.pathname.match(/^\/ip\/(.+?)\/?$/);
+    if (m) location.replace("/ip/?" + m[1]);
+  })();
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050807;color:#c9f5d9;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace}
+  a{color:#7dffaa} .p{color:#00ff5f} .r{color:#ff6b7a}
+</style>
+</head>
+<body>
+<div><span class="p">aning@skydev</span>:~$ cd <span id="p"></span><br><span class="r">bash: cd: no such file or directory</span><br><br><a href="/">← cd ~</a> · <a href="/ip/">./ip</a></div>
+<script>document.getElementById("p").textContent = location.pathname;</script>
+</body>
+</html>

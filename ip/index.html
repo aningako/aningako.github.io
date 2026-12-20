@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aning · ./ip</title>
+<meta name="description" content="Trace any IP or domain: location on a live globe, ISP/ASN, DNS, reverse DNS and known open ports.">
+<meta property="og:title" content="aning · ./ip">
+<meta property="og:description" content="Trace any IP or domain: location on a live globe, ISP/ASN, DNS, reverse DNS and known open ports.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aningako.github.io/ip/">
+<meta name="theme-color" content="#030605">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23050807'/><circle cx='16' cy='16' r='10' fill='none' stroke='%2300ff5f' stroke-width='2'/><circle cx='16' cy='16' r='2.5' fill='%23ff6b7a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#030605; --panel:rgba(6,12,9,.78); --line:#123322; --line2:#1d4a31;
+    --fg:#c9f5d9; --dim:#5f8f72; --mute:#3c6650; --green:#00ff5f; --green2:#7dffaa;
+    --cyan:#56d4dd; --amber:#ffcb6b; --red:#ff6b7a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 30% 20%,#07140d 0,var(--bg) 60%);color:var(--fg);
+       font:14px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;min-height:100vh;overflow-x:hidden}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;
+       background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+  a{color:var(--green2);text-decoration:none} a:hover{color:var(--green);text-decoration:underline}
+  ::selection{background:rgba(0,255,95,.28)}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 50px}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .logo{font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--green);
+        text-shadow:0 0 18px rgba(0,255,95,.45);position:relative;margin:0}
+  .logo span{color:var(--mute)}
+  .logo::before,.logo::after{content:attr(data-t);position:absolute;inset:0;opacity:.7;pointer-events:none}
+  .logo::before{color:var(--red);animation:gl 3.2s infinite steps(1);clip-path:inset(0 0 60% 0)}
+  .logo::after{color:var(--cyan);animation:gl 2.7s infinite steps(1) reverse;clip-path:inset(55% 0 0 0)}
+  @keyframes gl{0%,92%,100%{transform:none;opacity:0}93%{transform:translate(-3px,1px);opacity:.8}96%{transform:translate(3px,-1px);opacity:.8}}
+  .sub{color:var(--dim);font-size:12px;margin-top:6px}
+  .nav{font-size:12px;color:var(--dim)}
+
+  form.cmd{margin:22px 0 8px;display:flex;align-items:center;gap:10px;border:1px solid var(--line2);background:rgba(0,0,0,.45);
+           border-radius:8px;padding:10px 12px;box-shadow:inset 0 0 30px rgba(0,255,95,.04)}
+  form.cmd:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,255,95,.12),inset 0 0 30px rgba(0,255,95,.06)}
+  .ps{white-space:nowrap;color:var(--dim)} .ps b{color:var(--green);font-weight:400}
+  #q{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:16px;caret-color:var(--green)}
+  #q:focus{outline:none} #q::placeholder{color:var(--mute)}
+  form.cmd button{background:var(--green);color:#000;border:0;border-radius:5px;font:inherit;font-weight:700;padding:4px 14px;cursor:pointer}
+  form.cmd button:hover{background:var(--green2)}
+  .hint{font-size:12px;color:var(--mute)}
+  .hint button{background:none;border:0;color:var(--dim);font:inherit;padding:0 4px;cursor:pointer;text-decoration:underline dotted}
+  .hint button:hover{color:var(--green)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+
+  .hud{position:sticky;top:14px;border:1px solid var(--line2);border-radius:10px;background:rgba(0,0,0,.5);overflow:hidden}
+  @media (max-width:880px){.hud{position:relative;top:0}}
+  .hud canvas{display:block;width:100%;aspect-ratio:1/1;cursor:grab;touch-action:none}
+  .hud canvas:active{cursor:grabbing}
+  .corner{position:absolute;width:18px;height:18px;border:2px solid var(--green);opacity:.7;pointer-events:none}
+  .c1{top:8px;left:8px;border-right:0;border-bottom:0}.c2{top:8px;right:8px;border-left:0;border-bottom:0}
+  .c3{bottom:8px;left:8px;border-right:0;border-top:0}.c4{bottom:8px;right:8px;border-left:0;border-top:0}
+  .hudtxt{position:absolute;font-size:11px;color:var(--dim);pointer-events:none;line-height:1.5;text-shadow:0 0 4px #000}
+  .tl{top:14px;left:34px}.tr{top:14px;right:34px;text-align:right}.bl{bottom:14px;left:34px}.br{bottom:14px;right:34px;text-align:right}
+  .hudtxt b{color:var(--green);font-weight:400} .hudtxt .y{color:var(--cyan)} .hudtxt .t{color:var(--red)}
+  .rec{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:5px;animation:bl 1.2s infinite}
+  @keyframes bl{50%{opacity:.2}}
+
+  #log{font-size:12px;color:var(--dim);min-height:1em}
+  #log div::before{content:"› ";color:var(--mute)}
+  #log .ok::after{content:"  ok";color:var(--green)} #log .no::after{content:"  —";color:var(--mute)}
+  #log .run::after{content:"⠋";margin-left:8px;color:var(--green);animation:sp .8s steps(1) infinite}
+  @keyframes sp{0%{content:"⠋"}12%{content:"⠙"}25%{content:"⠹"}37%{content:"⠸"}50%{content:"⠼"}62%{content:"⠴"}75%{content:"⠦"}87%{content:"⠧"}}
+
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px 14px;margin-top:12px;
+        animation:in .45s cubic-bezier(.2,.8,.2,1) both;position:relative}
+  .card::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:2px;background:var(--green);border-radius:2px;opacity:.7}
+  @keyframes in{from{opacity:0;transform:translateX(14px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+  .card h2{margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:700;display:flex;justify-content:space-between}
+  .card h2 em{font-style:normal;color:var(--mute);letter-spacing:0;text-transform:none}
+  .big{font-size:clamp(22px,3.4vw,32px);font-weight:800;color:#fff;word-break:break-all;line-height:1.15}
+  .big small{font-size:12px;font-weight:400;color:var(--dim);margin-left:8px;vertical-align:middle}
+  .pill{display:inline-block;font-size:11px;padding:0 7px;border-radius:99px;border:1px solid var(--line2);color:var(--dim);margin:6px 4px 0 0}
+  .pill.g{color:var(--green);border-color:rgba(0,255,95,.4)} .pill.c{color:var(--cyan);border-color:rgba(86,212,221,.4)}
+  .pill.a{color:var(--amber);border-color:rgba(255,203,107,.4)}
+  .kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px}
+  .kv .k{color:var(--dim)} .kv .v{word-break:break-all}
+  .muted{color:var(--dim)} .warn{color:var(--amber)} .bad{color:var(--red)}
+  .ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+  .port{border:1px solid rgba(0,255,95,.35);border-radius:6px;padding:6px 8px;background:rgba(0,255,95,.04);animation:pop .35s both}
+  .port b{display:block;font-size:18px;color:var(--green);line-height:1.1}
+  .port i{font-style:normal;font-size:11px;color:var(--dim)}
+  .port.hot{border-color:rgba(255,203,107,.5);background:rgba(255,203,107,.05)} .port.hot b{color:var(--amber)}
+  @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+  .chip{display:inline-block;border:1px solid var(--line2);color:var(--cyan);border-radius:4px;padding:0 6px;margin:3px 4px 0 0;font-size:12px}
+  .chip.cve{color:var(--red);border-color:rgba(255,107,122,.4)}
+  .note{font-size:11px;color:var(--mute);margin-top:10px}
+  footer{margin-top:30px;color:var(--mute);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  @media (prefers-reduced-motion:reduce){.card,.port{animation:none}.logo::before,.logo::after{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 class="logo" data-t="./ip_trace">./ip<span>_</span>trace</h1>
+      <div class="sub">locate any IP or domain · dns · reverse dns · isp · known open ports</div>
+    </div>
+    <div class="nav"><a href="/">← cd ~</a></div>
+  </header>
+
+  <form class="cmd" id="f" autocomplete="off">
+    <label for="q" class="ps"><b>guest@skydev</b>:~$ trace</label>
+    <input id="q" spellcheck="false" autocapitalize="off" placeholder="8.8.8.8, github.com, or blank for you" aria-label="IP address or domain">
+    <button>run</button>
+  </form>
+  <div class="hint">try <button data-q="">me</button><button data-q="1.1.1.1">1.1.1.1</button><button data-q="github.com">github.com</button><button data-q="bbc.co.uk">bbc.co.uk</button><button data-q="2001:4860:4860::8888">2001:4860:4860::8888</button> · link it: <span class="muted">aningako.github.io/ip/?github.com</span></div>
+
+  <div class="grid">
+    <div class="hud" id="hud">
+      <canvas id="globe" aria-label="Globe showing the traced location"></canvas>
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <div class="hudtxt tl"><span class="rec"></span>LIVE TRACE<br><span id="h-tgt">—</span></div>
+      <div class="hudtxt tr" id="h-coord">lat —<br>lon —</div>
+      <div class="hudtxt bl"><span class="y">●</span> you <span id="h-you">…</span><br><span class="t">◎</span> target</div>
+      <div class="hudtxt br" id="h-dist">drag to spin</div>
+    </div>
+    <div>
+      <div id="log" aria-live="polite"></div>
+      <div id="out"></div>
+    </div>
+  </div>
+  <footer><span>data: ipwho.is · google public dns · shodan internetdb — all looked up from your browser, nothing stored</span><span>made by aning</span></footer>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getJSON = (u, ms = 9000) => fetch(u, {signal: AbortSignal.timeout(ms)}).then(r => r.json()).catch(() => null);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------- globe ----------------
+const LAND = {W: 240, H: 120, S: 1.5, b64: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj/z////3EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/++f///w8AAPADgAEAAOADAAAAAAAAAAAAAAAg3N4f/v///wcAAB8AAAAAAAA4AAAAAAAAAAAAAAADAOAH/P///wcAAA4AAAAAAAAwAAAAAAAAAAAAAAC8cQwBAP///wcAAAAAAIAHAMD/DwDwAAAAAAAAAOAAAAAAAPz//wMAAAAAAGAAAPz/AQAAAAAAAAAAAOBdc/MDAPj//wEAAAAAABjAwP///z9gAAAAA4AAAED8A/P/AOAfAP7//////zjg/v///z//HwAAAPj/A0/8X4PwB/D//wAAAOA/AADh/v///////wM+/AEAAADwPGF++B8A8P///wMAnBMgAgAAAAAAAAAAyA8AAAAAAAB+gA8A/v///wEAOAAAAQAAAAAAAAAA5wEAAAAAAEAP2B/g/4H//8CBBwAAAAAAAAAAAAAAAOD//////88GH8AfAAwAwJ////////////////9/APz//////wNxDIAPAAAA8M///////////////98/APzf/////wHwAwAGAAAA+M///////////////+ADAPAB+P///wHwMwAAAAAA8A//////////////ZBgAAIACgP///wPgfwAAAAAQAAf///////////8fAA4AACAAAP///z/gfwAAAAAwYMf///////////8PAB8AAAQAAP7////5/wMAAABoQOj///////////8DAA8AAAAAgPz////5/wcAAADs+P////////////9/AAcAAAAAAPj////7/wMAAADg+f////////////9/AAEAAAAAAPj/////zwAAAAAw/v////////////+/AAAAAAAAAPD/////Gw4AAACg//////////////8fAAAAAAAAAOD/////HxAAAADA//////////////8fAAAAAAAAAOD//////wAAAACA//9P/vj///////8PAAAAAAAAAOD/////EwAAAACA//wHfPz////////HAAAAAAAAAOD/////AQAAAAD8g/EH8Pj////////gAAAAAAAAAOD/////AAAAAAD8Aebn+fH//////z8AAAAAAAAAAOD///9/AAAAAAD8AGT8//H//////xpgAAAAAAAAAMD///8/AAAAAAD8AMT8//H/////fzggAAAAAAAAAID///8fAAAAAABwdAD8/////////zE4AAAAAAAAAID///8fAAAAAACwfwBD/////////zA/AAAAAAAAAAD+//8PAAAAAAD4fwAA/////////wAHAAAAAAAAAAD8//8DAAAAAAD8/2OA/////////4EAAAAAAAAAAADo//8DAAAAAAD8/+///////////wEAAAAAAAAAAADo/wkCAAAAAAD+//////z//////wEAAAAAAAAAAADYfwACAAAAAID///8///n//////wEAAAAAAAAAAACgfwAWAAAAAMD///9//+H//////wAAAAAAAAAAAAAgfwAAAAAAAMD///9//jPg////fwAAAAAAAAAAAAAAfgAAAAAAAOD//////H/A////PwEAAAAAAAAAAAAAfAAIAAAAAOD//////f/A/+f/BwAAAAAAAAAAAAAAfDBwAAAAAOD/////+X8A/sN/AAAAAAAAAAAAAAAA+DgAAwAAAOD/////+T8A/oB/AwAAAAAAAAAAAAAA4B8AAAAAAOD/////8x8AfoB/AAMAAAAAAAAAAAAAgPwAAAAAAOD/////8wcAPoD+AAEAAAAAAAAAAAAAAPgBAAAAAOD/////7wEAHAD+AQEAAAAAAAAAAAAAAMAAAAAAAOD/////PwAAHAD8AQQAAAAAAAAAAAAAAICAAgAAAMD/////HwMAGADgAAoAAAAAAAAAAAAAAADBfgAAAID//////wMAGABAAAAAAAAAAAAAAAAAAADy/wAAAID//////wEAIAAGAAwAAAAAAAAAAAAAAADw/wEAAAD//////wEAIAAIAAgAAAAAAAAAAAAAAADw/x8AAAD8+P///wAAAAAZYAAAAAAAAAAAAAAAAADg/z8AAAAAwP///wAAAAAbMAAAAAAAAAAAAAAAAADw/z8AAAAAwP//fwAAAAAWfAAAAAAAAAAAAAAAAAD4/38AAAAAwP//HwAAAAAcficAAAAAAAAAAAAAAAD8//8BAAAAwP//DwAAAAAYPiABAAAAAAAAAAAAAAD8//8DAAAAwP//BwAAAAA4vgEaAAAAAAAAAAAAAAD8//8/AAAAgP//BwAAAABwEBL+AAAAAAAAAAAAAAD8////AAAAAP//AwAAAABgAADwAQAAAAAAAAAAAAD8////AQAAAP//AwAAAADABADyAwEAAAAAAAAAAAD4////AQAAAP7/AwAAAAAAHADwBgQAAAAAAAAAAADw////AAAAAP7/BwAAAAAAAAQADAAAAAAAAAAAAADw//9/AAAAAP7/BwAAAAAAAAAAAAAAAAAAAAAAAADg//9/AAAAAP7/BwAAAAAAAICHAAAAAAAAAAAAAADg//8/AAAAAP//BwEAAAAAANDHAAAAAAAAAAAAAADA//8/AAAAAP//hwMAAAAAAPjHAQAAAAAAAAAAAAAA//8/AAAAAP//4QEAAAAAAPzfAQAAAAAAAAAAAAAA/v8/AAAAAP//4AEAAAAAAP7/AwAAAAAAAAAAAAAA/v8fAAAAAP5/wAAAAAAAgP//ByAAAAAAAAAAAAAA/v8fAAAAAP7/4AAAAAAA4P//D0AAAAAAAAAAAAAA/v8HAAAAAPz/4AAAAAAA8P//HwAAAAAAAAAAAAAA/v8AAAAAAPx/YAAAAAAA8P//PwAAAAAAAAAAAAAA/v8AAAAAAPw/AAAAAAAA8P//PwAAAAAAAAAAAAAA/v8AAAAAAPw/AAAAAAAA8P//PwAAAAAAAAAAAAAA/38AAAAAAPgfAAAAAAAA4P//PwAAAAAAAAAAAAAA/z8AAAAAAPAPAAAAAAAA4P//PwAAAAAAAAAAAAAA/x8AAAAAAPAHAAAAAAAA4B/+PwAAAAAAAAAAAAAA/w8AAAAAAPABAAAAAAAA4Af0HwAAAAAAAAAAAAAA/wMAAAAAAAAAAAAAAAAAAADwDwAIAAAAAAAAAACA/wMAAAAAAAAAAAAAAAAAAADgDwAQAAAAAAAAAACA/wEAAAAAAAAAAAAAAAAAAADAAgBwAAAAAAAAAACAfwAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAACAHwAAAAAAAAAAAAAAAAAAAAAABgAQAAAAAAAAAACAHwAAAAAAAAAAAAAAAAAAAAAABgAMAAAAAAAAAADADwAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAADABwAAAAAAAAAAAAAAAAAAAAAAAIADAAAAAAAAAADADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAgwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAADwAAAR4Pv4HAAAAAAAAAAAAAAAACAAAAAAAAAAA4P8/4P//////BwAAAAAAAAAAAAAAPwAAAAAAAADg//8//P///////wMAAAAAAAAAAACAewAAAADI/v////8///////////8BAAAAAAAAABAAeAAAAID///////////////////8DAAAAAAAe4P//fwAAAMD//////////////////38AAADA////////BwAAAPz//////////////////x8AAEDz//////8/AAAA8P///////////////////x8AABj///////8PAIAH/////////////////////38AAADA//////8/gPAD4P///////////////////wcAAAD+////////P4Dx/////////////////////w8AAAD8//////////////////////////////////8AAPz/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"};
+const G = (() => {
+  const cv = $("#globe"), x = cv.getContext("2d"), R2D = 180 / Math.PI, D2R = Math.PI / 180;
+  const pts = [];
+  const bits = Uint8Array.from(atob(LAND.b64), c => c.charCodeAt(0));
+  for (let r = 0; r < LAND.H; r++) for (let c = 0; c < LAND.W; c++) {
+    const k = r * LAND.W + c;
+    if (bits[k >> 3] >> (k & 7) & 1) pts.push([(90 - (r + .5) * LAND.S) * D2R, (-180 + (c + .5) * LAND.S) * D2R]);
+  }
+  const vec = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+  const P = pts.map(([la, lo]) => vec(la, lo));
+  let rot = {lon: -121, lat: 15}, goal = null, you = null, tgt = null, arcT = 0, size = 0, dpr = 1, drag = null, idle = true;
+
+  function resize() { dpr = Math.min(devicePixelRatio || 1, 2); size = cv.clientWidth; cv.width = cv.height = size * dpr; }
+  addEventListener("resize", resize); resize();
+
+  function proj(v) { // rotate so (rot.lat, rot.lon) faces viewer
+    const lo = -rot.lon * D2R, la = rot.lat * D2R;
+    let [a, b, c] = v;
+    const a1 = a * Math.cos(lo) + c * Math.sin(lo), c1 = -a * Math.sin(lo) + c * Math.cos(lo);
+    const b2 = b * Math.cos(la) - c1 * Math.sin(la), c2 = b * Math.sin(la) + c1 * Math.cos(la);
+    return [a1, b2, c2];
+  }
+  function slerp(a, b, t) {
+    const d = Math.acos(Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2])));
+    if (d < 1e-6) return a;
+    const s = Math.sin(d), w1 = Math.sin((1 - t) * d) / s, w2 = Math.sin(t * d) / s;
+    return [a[0]*w1 + b[0]*w2, a[1]*w1 + b[1]*w2, a[2]*w1 + b[2]*w2];
+  }
+  function draw(now) {
+    requestAnimationFrame(draw);
+    if (document.hidden) return;
+    const W = size * dpr, cx = W / 2, cy = W / 2, r = W * .42;
+    if (goal && !drag) {
+      let dl = ((goal.lon - rot.lon + 540) % 360) - 180, dt = goal.lat - rot.lat;
+      rot.lon += dl * .06; rot.lat += dt * .06;
+      if (Math.abs(dl) < .05 && Math.abs(dt) < .05) goal = null;
+    } else if (idle && !drag && !RM) rot.lon += .08;
+    if (tgt && arcT < 1) arcT = Math.min(1, arcT + .012);
+
+    x.clearRect(0, 0, W, W);
+    // atmosphere
+    const glow = x.createRadialGradient(cx, cy, r * .9, cx, cy, r * 1.18);
+    glow.addColorStop(0, "rgba(0,255,95,.16)"); glow.addColorStop(1, "rgba(0,255,95,0)");
+    x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, r * 1.18, 0, 7); x.fill();
+    const body = x.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r);
+    body.addColorStop(0, "#0b2216"); body.addColorStop(1, "#020604");
+    x.fillStyle = body; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    x.strokeStyle = "rgba(0,255,95,.35)"; x.lineWidth = dpr; x.stroke();
+    // graticule
+    x.fillStyle = "rgba(0,255,95,.13)";
+    for (let la = -60; la <= 60; la += 30) for (let lo = -180; lo < 180; lo += 3) { const p = proj(vec(la * D2R, lo * D2R)); if (p[2] > 0) x.fillRect(cx + p[0] * r, cy - p[1] * r, dpr, dpr); }
+    for (let lo = -180; lo < 180; lo += 30) for (let la = -87; la <= 87; la += 3) { const p = proj(vec(la * D2R, lo * D2R)); if (p[2] > 0) x.fillRect(cx + p[0] * r, cy - p[1] * r, dpr, dpr); }
+    // land dots
+    const ds = Math.max(1.2, r / 150);
+    for (const v of P) {
+      const p = proj(v); if (p[2] <= 0) continue;
+      x.fillStyle = `rgba(0,255,95,${(.25 + p[2] * .75).toFixed(2)})`;
+      x.fillRect(cx + p[0] * r - ds / 2, cy - p[1] * r - ds / 2, ds, ds);
+    }
+    // sweep
+    if (!RM) {
+      const ang = (now / 1400) % (Math.PI * 2);
+      const sw = x.createConicGradient ? x.createConicGradient(ang, cx, cy) : null;
+      if (sw) { sw.addColorStop(0, "rgba(0,255,95,.14)"); sw.addColorStop(.08, "rgba(0,255,95,0)"); sw.addColorStop(1, "rgba(0,255,95,0)");
+        x.fillStyle = sw; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+    }
+    // arc you -> target
+    if (you && tgt && (you.lat !== tgt.lat || you.lon !== tgt.lon)) {
+      const a = vec(you.lat * D2R, you.lon * D2R), b = vec(tgt.lat * D2R, tgt.lon * D2R);
+      const d = Math.acos(Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2])));
+      const lift = .05 + d * .12, N = 64, end = Math.floor(N * arcT);
+      x.lineWidth = 2 * dpr; x.strokeStyle = "#ffcb6b"; x.shadowColor = "#ffcb6b"; x.shadowBlur = 8 * dpr;
+      x.beginPath(); let pen = false, head = null;
+      for (let i = 0; i <= end; i++) {
+        const t = i / N, h = 1 + Math.sin(Math.PI * t) * lift, s = slerp(a, b, t), p = proj([s[0]*h, s[1]*h, s[2]*h]);
+        const vis = p[2] > 0 || Math.hypot(p[0], p[1]) > 1;
+        const X = cx + p[0] * r, Y = cy - p[1] * r;
+        if (vis) { pen ? x.lineTo(X, Y) : x.moveTo(X, Y); pen = true; head = [X, Y]; } else pen = false;
+      }
+      x.stroke(); x.shadowBlur = 0;
+      if (head && arcT < 1) { x.fillStyle = "#fff"; x.beginPath(); x.arc(head[0], head[1], 2.5 * dpr, 0, 7); x.fill(); }
+    }
+    const mark = (m, col, pulse) => {
+      if (!m) return; const p = proj(vec(m.lat * D2R, m.lon * D2R)); if (p[2] <= 0) return;
+      const X = cx + p[0] * r, Y = cy - p[1] * r;
+      x.fillStyle = col; x.beginPath(); x.arc(X, Y, 3.5 * dpr, 0, 7); x.fill();
+      if (pulse) for (let k = 0; k < 2; k++) {
+        const ph = ((now / 1600) + k / 2) % 1;
+        x.strokeStyle = col.replace("1)", (1 - ph).toFixed(2) + ")"); x.lineWidth = 1.5 * dpr;
+        x.beginPath(); x.arc(X, Y, (4 + ph * 22) * dpr, 0, 7); x.stroke();
+      }
+      if (pulse) { x.strokeStyle = col; x.lineWidth = dpr;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { x.beginPath(); x.moveTo(X + dx * 9 * dpr, Y + dy * 9 * dpr); x.lineTo(X + dx * 15 * dpr, Y + dy * 15 * dpr); x.stroke(); } }
+    };
+    mark(you, "rgba(86,212,221,1)", !tgt);
+    mark(tgt, "rgba(255,107,122,1)", true);
+  }
+  requestAnimationFrame(draw);
+
+  cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, lon: rot.lon, lat: rot.lat}; idle = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; const k = 180 / size;
+    rot.lon = drag.lon - (e.clientX - drag.x) * k; rot.lat = Math.max(-80, Math.min(80, drag.lat + (e.clientY - drag.y) * k)); });
+  const up = () => { drag = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+
+  return {
+    you(m) { you = m; if (!tgt) goal = {lon: m.lon, lat: Math.max(-60, Math.min(60, m.lat))}; },
+    target(m) { tgt = m; arcT = 0; idle = !m; if (m) {
+      // frame both ends when there's an arc
+      // point the camera between you and the target (leaning toward the target) so the whole arc fits
+      let c = vec(m.lat * D2R, m.lon * D2R);
+      if (you) { const a = vec(you.lat * D2R, you.lon * D2R), dot = a[0]*c[0] + a[1]*c[1] + a[2]*c[2];
+        if (dot > -.5) c = slerp(a, c, .65); }
+      goal = {lon: Math.atan2(c[0], c[2]) * R2D, lat: Math.max(-60, Math.min(60, Math.asin(c[1]) * R2D))}; } }
+  };
+})();
+
+// ---------------- lookup ----------------
+const V4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const isV6 = s => s.includes(":") && /^[0-9a-f:.]+$/i.test(s) && (() => { try { new URL("http://[" + s + "]"); return true; } catch { return false; } })();
+const DOMAIN = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9-_]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/i;
+function expandV6(ip) {
+  const [h, t] = ip.split("::"), parts = s => s ? s.split(":") : [];
+  const fix = arr => arr.flatMap(p => p.includes(".") ? (n => [((n[0] << 8) | n[1]).toString(16), ((n[2] << 8) | n[3]).toString(16)])(p.split(".").map(Number)) : [p]);
+  const a = fix(parts(h)), b = t !== undefined ? fix(parts(t)) : [];
+  const mid = t !== undefined ? Array(8 - a.length - b.length).fill("0") : [];
+  return [...a, ...mid, ...b].map(p => p.padStart(4, "0")).join("");
+}
+const ptrName = ip => V4.test(ip) ? ip.split(".").reverse().join(".") + ".in-addr.arpa" : expandV6(ip).split("").reverse().join(".") + ".ip6.arpa";
+const TYPES = {A: 1, NS: 2, CNAME: 5, PTR: 12, MX: 15, TXT: 16, AAAA: 28};
+const dns = (name, type) => getJSON(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`)
+  .then(d => d && d.Answer ? d.Answer.filter(a => a.type === TYPES[type]).map(a => a.data.replace(/\.$/, "")) : []);
+
+const PORTNAME = {21:"ftp",22:"ssh",23:"telnet",25:"smtp",53:"dns",80:"http",110:"pop3",111:"rpcbind",123:"ntp",135:"msrpc",137:"netbios",139:"netbios",143:"imap",161:"snmp",179:"bgp",389:"ldap",443:"https",445:"smb",465:"smtps",500:"ike",554:"rtsp",587:"submission",631:"ipp",853:"dns-tls",993:"imaps",995:"pop3s",1194:"openvpn",1433:"mssql",1521:"oracle",1723:"pptp",1883:"mqtt",2049:"nfs",2082:"cpanel",2083:"cpanel",2087:"whm",2375:"docker",3000:"http-alt",3306:"mysql",3389:"rdp",4443:"https-alt",5060:"sip",5432:"postgres",5900:"vnc",5985:"winrm",6379:"redis",7547:"tr-069",8000:"http-alt",8008:"http-alt",8080:"http-proxy",8443:"https-alt",8888:"http-alt",9000:"http-alt",9200:"elastic",10000:"webmin",11211:"memcached",27017:"mongodb",51820:"wireguard"};
+// commonly-abused remote-admin / database / legacy services: highlighted, not a verdict
+const HOT = new Set([21,23,135,137,139,445,1433,1521,2375,3306,3389,5432,5900,5985,6379,9200,10000,11211,27017]);
+
+function privateNote(ip) {
+  if (V4.test(ip)) { const [a, b] = ip.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127))
+      return "private / reserved range: not routable on the internet, so there's no public location or port data."; }
+  else if (/^(::1$|fe[89ab]|f[cd])/i.test(ip)) return "private / link-local IPv6: not routable on the internet.";
+  return null;
+}
+const km = (a, b) => { const D = Math.PI / 180, h = Math.sin((b.lat - a.lat) * D / 2) ** 2 + Math.cos(a.lat * D) * Math.cos(b.lat * D) * Math.sin((b.lon - a.lon) * D / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
+const kv = rows => `<div class="kv">${rows.filter(r => r[1]).map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v">${v}</div>`).join("")}</div>`;
+let cardN = 0;
+const card = (title, html, aside = "") => `<div class="card" style="animation-delay:${(cardN++) * 90}ms"><h2>${esc(title)}<em>${aside}</em></h2>${html}</div>`;
+const qlink = h => `<a href="?${esc(h)}">${esc(h)}</a>`;
+
+const log = {
+  el: $("#log"),
+  clear() { this.el.innerHTML = ""; },
+  step(t) { const d = document.createElement("div"); d.className = "run"; d.textContent = t; this.el.append(d); return ok => d.className = ok ? "ok" : "no"; }
+};
+
+// visitor's own location, once (for the "you" marker + distance)
+const meP = getJSON("https://ipwho.is/").then(d => {
+  if (d && d.success) { const m = {lat: +d.latitude, lon: +d.longitude, ip: d.ip, place: [d.city, d.country_code].filter(Boolean).join(", ")};
+    G.you(m); $("#h-you").textContent = m.place; return m; }
+  $("#h-you").textContent = "unknown"; return null;
+});
+
+let run = 0;
+async function lookup(raw) {
+  const my = ++run; cardN = 0;
+  let q = (raw || "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[\/?#].*$/, "").replace(/^\[|\]$/g, "");
+  if (q && !V4.test(q) && !isV6(q)) q = q.replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.$/, "");
+  $("#q").value = q;
+  const url = q ? "?" + encodeURIComponent(q).replace(/%3A/gi, ":") : location.pathname;
+  if ((location.search || location.pathname) !== url) history.pushState(null, "", url);
+  document.title = q ? `./ip ${q} · aning` : "aning · ./ip";
+
+  const out = $("#out"); out.innerHTML = ""; log.clear();
+  const kind = !q ? "self" : V4.test(q) ? "ipv4" : isV6(q) ? "ipv6" : DOMAIN.test(q) ? "domain" : null;
+  $("#h-tgt").textContent = q || "you";
+  if (!kind) { out.innerHTML = card("error", `<span class="bad">${esc(q)}</span> is not an IP address or domain name`); G.target(null); return; }
+
+  let html = "", ip = q;
+  if (kind === "domain") {
+    const done = log.step(`resolving ${q}`);
+    const [A, AAAA, CNAME, MX, NS, TXT] = await Promise.all(["A", "AAAA", "CNAME", "MX", "NS", "TXT"].map(t => dns(q, t)));
+    if (my !== run) return;
+    done(A.length || AAAA.length);
+    if (!A.length && !AAAA.length && !CNAME.length && !MX.length && !NS.length) {
+      out.innerHTML = card("nxdomain", `<span class="bad">${esc(q)}</span> doesn't resolve (no such domain, or no records)`); G.target(null); return; }
+    const list = a => a.map(esc).join("<br>");
+    html += card("dns records", kv([
+      ["cname", list(CNAME)], ["A", A.map(qlink).join("<br>")], ["AAAA", AAAA.map(qlink).join("<br>")],
+      ["mx", list(MX)], ["ns", list(NS)],
+      ["txt", TXT.slice(0, 6).map(t => `<span class="muted">${esc(t.length > 120 ? t.slice(0, 120) + "…" : t)}</span>`).join("<br>") + (TXT.length > 6 ? `<br><span class="muted">+${TXT.length - 6} more</span>` : "")]
+    ]), `${A.length + AAAA.length} address${A.length + AAAA.length === 1 ? "" : "es"}`);
+    ip = A[0] || AAAA[0];
+    if (!ip) { out.innerHTML = html; return; }
+  }
+
+  const priv = kind !== "self" ? privateNote(ip) : null;
+  if (priv) { out.innerHTML = card("target", `<div class="big">${esc(ip)}</div>`) + card("note", `<span class="warn">${priv}</span>`) + html; G.target(null); return; }
+
+  const done2 = log.step(kind === "self" ? "finding your public ip" : `geolocating ${ip}`);
+  const geo = kind === "self" ? await meP.then(() => getJSON("https://ipwho.is/")) : await getJSON("https://ipwho.is/" + encodeURIComponent(ip));
+  if (my !== run) return;
+  done2(geo && geo.success);
+  if (kind === "self") ip = geo && geo.ip;
+  if (!ip) { out.innerHTML = card("error", `<span class="bad">couldn't reach the lookup service</span> — check your connection or ad blocker and retry.`); return; }
+  const done3 = log.step("reverse dns + shodan internetdb");
+  const [ptr, idb] = await Promise.all([dns(ptrName(ip), "PTR"), getJSON("https://internetdb.shodan.io/" + encodeURIComponent(ip))]);
+  if (my !== run) return;
+  done3(true);
+
+  const ok = geo && geo.success, c = (ok && geo.connection) || {}, tz = (ok && geo.timezone) || {};
+  const me = await meP;
+  let tgt = null;
+  if (ok) {
+    tgt = {lat: +geo.latitude, lon: +geo.longitude};
+    G.target(kind === "self" ? null : tgt);
+    $("#h-coord").innerHTML = `lat <b>${tgt.lat.toFixed(3)}</b><br>lon <b>${tgt.lon.toFixed(3)}</b>`;
+    $("#h-dist").innerHTML = me && kind !== "self" ? `<b>${Math.round(km(me, tgt)).toLocaleString()} km</b> from you` : kind === "self" ? "that's you" : "";
+  } else G.target(null);
+
+  const v6 = !V4.test(ip);
+  const others = [...new Set((idb && idb.hostnames) || [])].filter(h => !ptr.includes(h));
+  const tags = [
+    `<span class="pill g">${v6 ? "IPv6" : "IPv4"}</span>`,
+    kind === "self" ? `<span class="pill c">you</span>` : "",
+    kind === "domain" ? `<span class="pill c">${esc(q)}</span>` : "",
+    ...((idb && idb.tags) || []).map(t => `<span class="pill a">${esc(t)}</span>`)
+  ].join("");
+  const top = card(kind === "self" ? "your public ip" : "target", `<div class="big">${esc(ip)}</div>${tags}` +
+    `<div style="margin-top:10px">${kv([
+      ["reverse dns", ptr.length ? ptr.map(qlink).join("<br>") : `<span class="muted">no PTR record</span>`],
+      ["also known as", others.slice(0, 10).map(qlink).join("<br>") + (others.length > 10 ? `<br><span class="muted">+${others.length - 10} more</span>` : "")]
+    ])}</div>`);
+
+  let body = "";
+  if (ok) {
+    const place = [geo.city, geo.region, geo.country].filter(Boolean).join(", ");
+    const map = `https://www.openstreetmap.org/?mlat=${tgt.lat}&mlon=${tgt.lon}#map=10/${tgt.lat}/${tgt.lon}`;
+    let local = "";
+    try { local = new Date().toLocaleTimeString([], {timeZone: tz.id, hour: "2-digit", minute: "2-digit"}); } catch {}
+    body += card("location", `<div class="big" style="font-size:20px">${esc(geo.flag && geo.flag.emoji || "")} ${esc(place)}</div>` + `<div style="margin-top:8px">${kv([
+      ["postal", esc(geo.postal)], ["continent", esc(geo.continent)],
+      ["coords", `<a href="${map}" target="_blank" rel="noopener">${tgt.lat.toFixed(4)}, ${tgt.lon.toFixed(4)} ↗</a>`],
+      ["timezone", tz.id ? `${esc(tz.id)} <span class="muted">UTC${esc(tz.utc)}${local ? " · " + local + " there now" : ""}</span>` : ""],
+      ["distance", me && kind !== "self" ? `${Math.round(km(me, tgt)).toLocaleString()} km from you` : ""]
+    ])}</div>`, "approx, city level");
+    body += card("network", kv([
+      ["isp", esc(c.isp)], ["org", esc(c.org)],
+      ["asn", c.asn ? `<a href="https://bgp.he.net/AS${esc(c.asn)}" target="_blank" rel="noopener">AS${esc(c.asn)} ↗</a>` : ""],
+      ["domain", c.domain ? qlink(c.domain) : ""]
+    ]));
+  }
+  const sh = `<a href="https://www.shodan.io/host/${esc(ip)}" target="_blank" rel="noopener">shodan ↗</a>`;
+  if (idb && Array.isArray(idb.ports)) {
+    const ports = idb.ports.slice().sort((a, b) => a - b), hot = ports.filter(p => HOT.has(p)).length;
+    body += card("open ports",
+      (ports.length ? `<div class="ports">${ports.map((p, i) => `<div class="port${HOT.has(p) ? " hot" : ""}" style="animation-delay:${200 + i * 40}ms"><b>${p}</b><i>${esc(PORTNAME[p] || "tcp")}</i></div>`).join("")}</div>` : `<span class="muted">none seen</span>`) +
+      (hot ? `<div class="note" style="color:var(--amber)">${hot} highlighted = remote-admin / database / legacy service exposed to the internet</div>` : "") +
+      (idb.cpes && idb.cpes.length ? `<div style="margin-top:10px"><span class="muted">software </span>${idb.cpes.slice(0, 15).map(t => `<span class="chip">${esc(t.replace(/^cpe:\/[aho]:/, "").replace(/:/g, " "))}</span>`).join("")}</div>` : "") +
+      (idb.vulns && idb.vulns.length ? `<div style="margin-top:6px"><span class="muted">known CVEs (${idb.vulns.length}) </span>${idb.vulns.slice(0, 18).map(v => `<a class="chip cve" href="https://nvd.nist.gov/vuln/detail/${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`).join("")}${idb.vulns.length > 18 ? `<span class="muted"> +${idb.vulns.length - 18}</span>` : ""}</div>` : "") +
+      `<div class="note">from Shodan's last internet-wide crawl (passive, can be days old). this page doesn't scan anything. ${sh}</div>`,
+      `${ports.length} found`);
+  } else {
+    body += card("open ports", `<span class="muted">Shodan hasn't indexed any open ports on this address.</span><div class="note">passive data only, this page doesn't scan. ${sh}</div>`);
+  }
+  out.innerHTML = top + body + html;
+}
+
+$("#f").addEventListener("submit", e => { e.preventDefault(); lookup($("#q").value); });
+document.querySelectorAll(".hint button").forEach(b => b.addEventListener("click", () => lookup(b.dataset.q)));
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="?"]');
+  if (a) { e.preventDefault(); lookup(decodeURIComponent(a.getAttribute("href").slice(1))); scrollTo({top: 0, behavior: "smooth"}); }
+});
+const fromURL = () => { const s = location.search.slice(1), p = new URLSearchParams(s); return decodeURIComponent(p.get("q") ?? p.get("ip") ?? s.split("&")[0].replace(/=$/, "")); };
+addEventListener("popstate", () => lookup(fromURL()));
+lookup(fromURL());
+</script>
+</body>
+</html>
