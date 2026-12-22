@@ -122,6 +122,7 @@
   .stat b{color:var(--green);font-weight:400}
   .boot{color:var(--dim);font-size:11px;line-height:1.6;margin-bottom:12px;min-height:6.4em}
   .boot .ok{color:var(--green)}
+  .boot .nw{white-space:nowrap}
   @media (prefers-reduced-motion:reduce){.cursor{animation:none}.card{transition:none}#rain{display:none}}
   .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .hero-l{flex:1 1 380px;min-width:0}
@@ -364,17 +365,24 @@ async function visitorInfo(){
     const where = [geo.city, geo.country_code].filter(Boolean).join(", ");
     const g = document.createElement("span"); g.className = "geo";
     g.textContent = `${where}${geo.flag && geo.flag.emoji ? " " + geo.flag.emoji : ""}`;
+    g.classList.add("nw");
     line.append(" from ", g);
-    if (geo.connection && geo.connection.isp) line.append(` via ${geo.connection.isp}`);
+    if (geo.connection && geo.connection.isp) { const v = document.createElement("span"); v.className = "nw"; v.textContent = `via ${geo.connection.isp}`; line.append(" ", v); }
   }
   if (count != null) {
     const n = document.createElement("span"); n.className = "num"; n.textContent = "#" + String(count).padStart(6, "0");
-    line.append(" · visitor ", n);
+    const vw = document.createElement("span"); vw.className = "nw"; vw.append("visitor ", n);
+    line.append(" · ", vw);
   }
   if (sys) {
     line.append(document.createElement("br"), "[ ");
     const ok2 = document.createElement("span"); ok2.className = "ok"; ok2.textContent = "OK"; line.append(ok2, " ] guest sys: ");
-    const sy = document.createElement("span"); sy.className = "geo"; sy.textContent = sys; line.append(sy);
+    const sy = document.createElement("span"); sy.className = "geo";
+    sys.split(" · ").forEach((part, i) => {
+      if (i) sy.append(" · ");
+      const w = document.createElement("span"); w.className = "nw"; w.textContent = part; sy.append(w);
+    });
+    line.append(sy);
   }
   boot.append(line);
 }
