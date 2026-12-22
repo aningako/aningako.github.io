@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>aning · ./exploit_runner</title>
+<meta name="description" content="Jump the payload over stack canaries, ASLR, NX, PAC and BTI. Duck the EDR. How far can your exploit get?">
+<meta property="og:title" content="aning · ./exploit_runner">
+<meta property="og:description" content="Jump the payload over stack canaries, ASLR, NX, PAC and BTI. Duck the EDR. How far can your exploit get?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aningako.github.io/run/">
+<meta name="theme-color" content="#0a0405">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230a0405'/><rect x='6' y='14' width='10' height='10' fill='none' stroke='%23ff5c6c' stroke-width='2'/><circle cx='11' cy='19' r='2' fill='%23ff5c6c'/><rect x='20' y='10' width='6' height='14' fill='none' stroke='%23ff5c6c' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0405;--red:#ff5c6c;--red2:#ff8a95;--dim:#8a5a60;--mute:#4a2a2f;--fg:#f3d6d9;--line:#3a1a1f}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--fg);font:13px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+       background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;
+       overflow:hidden;-webkit-user-select:none;user-select:none}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.55;
+       background:
+         radial-gradient(ellipse at 50% 40%,rgba(120,20,30,.28),transparent 65%),
+         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .05 0 0 0 0 .08 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;
+       background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+  a{color:var(--red2);text-decoration:none} a:hover{color:var(--red);text-decoration:underline}
+  .win{width:min(860px,100%);border:1.5px solid var(--red);border-radius:12px;background:#070203;
+       box-shadow:0 0 0 1px rgba(255,92,108,.08),0 0 40px rgba(255,60,80,.18),inset 0 0 60px rgba(255,60,80,.04);overflow:hidden}
+  .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--fg);font-size:12px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
+  .dot:first-child{background:var(--red)}
+  .bar .t{margin-left:14px;opacity:.85}
+  .stage{position:relative;aspect-ratio:800/260;width:100%;cursor:pointer;touch-action:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .foot{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line);
+        color:var(--fg);font-size:11px;opacity:.85;flex-wrap:wrap}
+  .foot kbd{font:inherit;color:var(--red2)}
+  .nav{width:min(860px,100%);display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--dim);flex-wrap:wrap;gap:8px}
+  .nav .ps{color:var(--red)}
+  @media (max-width:560px){.foot .r{display:none}}
+</style>
+</head>
+<body>
+<div class="win" role="application" aria-label="exploit runner game">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">./exploit_runner</span></div>
+  <div class="stage" id="stage"><canvas id="c"></canvas></div>
+  <div class="foot"><span><kbd>[SPACE]</kbd> / tap = jump · <kbd>[↓]</kbd> / swipe down = duck</span><span class="r">dodge the mitigations</span></div>
+</div>
+<div class="nav"><span><span class="ps">guest@aning</span>:~$ ./exploit_runner --payload 0x41414141</span><span><a href="/">← cd ~</a> · <a href="/ip/">./ip_trace</a></span></div>
+
+<script>
+(() => {
+  "use strict";
+  const W = 800, H = 260, GROUND = 196;
+  const RED = "#ff5c6c", RED2 = "#ff8a95", FG = "#f3d6d9", DIM = "#8a5a60", MUTE = "#4a2a2f", LINE = "#2a1216";
+  const FONT = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+
+  const cv = document.getElementById("c"), ctx = cv.getContext("2d"), stage = document.getElementById("stage");
+  let dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const r = stage.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  }
+  addEventListener("resize", resize); resize();
+
+  // ground mitigations: label, width, height, death message
+  const GROUND_OBS = [
+    { l: "BTI",    w: 16, h: 22, m: "SIGILL: missing BTI landing pad" },
+    { l: "PAC",    w: 16, h: 26, m: "SIGSEGV: pointer authentication failed" },
+    { l: "NX",     w: 14, h: 20, m: "SIGSEGV: stack is not executable (NX)" },
+    { l: "ASLR",   w: 22, h: 24, m: "SIGSEGV: jumped to 0x41414141, ASLR says no" },
+    { l: "CANARY", w: 16, h: 30, m: "*** stack smashing detected ***: terminated" },
+    { l: "CFI",    w: 16, h: 24, m: "SIGILL: CFI check failed, bad indirect call" },
+    { l: "MTE",    w: 14, h: 22, m: "SIGSEGV: MTE tag mismatch" },
+    { l: "W^X",    w: 18, h: 26, m: "SIGSEGV: page is writable XOR executable" },
+    { l: "SMEP",   w: 18, h: 28, m: "kernel panic: SMEP blocked user page exec" },
+    { l: "CET",    w: 16, h: 24, m: "SIGSEGV: shadow stack mismatch (CET)" },
+  ];
+  const DOUBLE = [{ l: "KASLR", w: 34, h: 24, m: "kernel panic: KASLR, guessed the wrong slide" },
+                  { l: "SELinux", w: 36, h: 28, m: "avc: denied { execute } for pid=1337" }];
+  const AIR_OBS = [
+    { l: "EDR", m: "killed by EDR: suspicious behavior flagged" },
+    { l: "WAF", m: "403 Forbidden: blocked by WAF" },
+    { l: "IDS", m: "alert: IDS signature matched, session reset" },
+  ];
+
+  const HI_KEY = "exploit-runner-hi";
+  let hi = +(localStorage.getItem(HI_KEY) || 0);
+
+  let state = "idle";     // idle | run | dead
+  let p, obs, parts, speed, dist, score, bypassed, spawnIn, deadAt, deathMsg, shake, groundOff, bgOff, t0, newHi;
+  let duckHeld = false, jumpHeld = false;
+
+  function reset() {
+    p = { x: 60, y: GROUND, vy: 0, w: 20, h: 20, duck: false, onGround: true, blink: 0 };
+    obs = []; parts = [];
+    speed = 330; dist = 0; score = 0; bypassed = 0; spawnIn = 0.9; shake = 0; newHi = false;
+    groundOff = groundOff || 0; bgOff = bgOff || 0;
+  }
+  reset();
+
+  const hex = (n, d = 6) => "0x" + Math.floor(n).toString(16).toUpperCase().padStart(d, "0");
+
+  // -------- input --------
+  function jump() {
+    if (state === "idle") { start(); return; }
+    if (state === "dead") { if (performance.now() - deadAt > 450) start(); return; }
+    if (p.onGround) { p.vy = -620; p.onGround = false; puff(p.x + p.w / 2, GROUND, 6); }
+  }
+  function start() { reset(); state = "run"; }
+  addEventListener("keydown", e => {
+    if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); if (!e.repeat) jump(); jumpHeld = true; }
+    else if (["ArrowDown", "KeyS"].includes(e.code)) { e.preventDefault(); duckHeld = true; }
+    else if (e.code === "Enter" && state !== "run") jump();
+  });
+  addEventListener("keyup", e => {
+    if (["Space", "ArrowUp", "KeyW"].includes(e.code)) jumpHeld = false;
+    if (["ArrowDown", "KeyS"].includes(e.code)) duckHeld = false;
+  });
+  let tStart = null;
+  stage.addEventListener("pointerdown", e => { tStart = { y: e.clientY, t: performance.now(), swiped: false }; e.preventDefault(); });
+  stage.addEventListener("pointermove", e => {
+    if (tStart && !tStart.swiped && e.clientY - tStart.y > 22) { tStart.swiped = true; duckHeld = true; }
+  });
+  const endPtr = () => {
+    if (!tStart) return;
+    if (!tStart.swiped) jump(); else duckHeld = false;
+    jumpHeld = false; tStart = null;
+  };
+  stage.addEventListener("pointerup", endPtr);
+  stage.addEventListener("pointercancel", () => { duckHeld = false; tStart = null; });
+  addEventListener("blur", () => { duckHeld = jumpHeld = false; });
+
+  // -------- particles --------
+  function puff(x, y, n, col = DIM) {
+    for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 120, vy: -Math.random() * 80, life: .35 + Math.random() * .2, col, s: 2 });
+  }
+  function boom(x, y) {
+    const chars = "0123456789ABCDEF";
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 260;
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: .6 + Math.random() * .6,
+                   col: Math.random() < .6 ? RED : RED2, s: 3, ch: Math.random() < .5 ? chars[(Math.random() * 16) | 0] : null });
+    }
+  }
+
+  // -------- spawning --------
+  function spawn() {
+    const lvl = dist / 1000;
+    const r = Math.random();
+    if (lvl > 4 && r < 0.22) {
+      const o = AIR_OBS[(Math.random() * AIR_OBS.length) | 0];
+      const high = Math.random() < .5;
+      obs.push({ ...o, air: true, w: 30, h: 12, x: W + 20, y: GROUND - (high ? 34 : 22) - 12, flap: 0 });
+    } else if (lvl > 2 && r < 0.36) {
+      const o = DOUBLE[(Math.random() * DOUBLE.length) | 0];
+      obs.push({ ...o, x: W + 20, y: GROUND - o.h });
+    } else if (lvl > 1.2 && r < 0.5) {
+      const a = GROUND_OBS[(Math.random() * GROUND_OBS.length) | 0], b = GROUND_OBS[(Math.random() * GROUND_OBS.length) | 0];
+      obs.push({ ...a, x: W + 20, y: GROUND - a.h });
+      obs.push({ ...b, x: W + 20 + a.w + 6, y: GROUND - b.h, tail: true });
+    } else {
+      const o = GROUND_OBS[(Math.random() * GROUND_OBS.length) | 0];
+      obs.push({ ...o, x: W + 20, y: GROUND - o.h });
+    }
+    const minGap = 0.62 + 150 / speed;
+    spawnIn = minGap + Math.random() * (0.75 + 120 / speed);
+  }
+
+  // -------- update --------
+  function die(o) {
+    state = "dead"; deadAt = performance.now(); deathMsg = o.m; shake = 0.35;
+    boom(p.x + p.w / 2, p.y - p.h / 2);
+    if (score > hi) { hi = Math.floor(score); newHi = true; try { localStorage.setItem(HI_KEY, hi); } catch (_) {} }
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (_) {}
+  }
+
+  function update(dt) {
+    groundOff = (groundOff + (state === "run" ? speed : 40) * dt) % 2400;
+    bgOff += (state === "run" ? speed * .15 : 8) * dt;
+    for (const q of parts) { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 700 * dt; }
+    parts = parts.filter(q => q.life > 0);
+    shake = Math.max(0, shake - dt);
+    p.blink -= dt; if (p.blink < -3) p.blink = .12;
+    if (state !== "run") return;
+
+    speed = Math.min(820, speed + 7 * dt);
+    dist += speed * dt;
+    score = dist / 8;
+
+    // player
+    const g = duckHeld && !p.onGround ? 3600 : (jumpHeld && p.vy < 0 ? 1500 : 2300);
+    p.vy += g * dt; p.y += p.vy * dt;
+    if (p.y >= GROUND) { if (!p.onGround) puff(p.x + p.w / 2, GROUND, 4); p.y = GROUND; p.vy = 0; p.onGround = true; }
+    p.duck = duckHeld && p.onGround;
+    p.w = p.duck ? 26 : 20; p.h = p.duck ? 11 : 20;
+
+    // obstacles
+    spawnIn -= dt; if (spawnIn <= 0) spawn();
+    for (const o of obs) {
+      o.x -= (o.air ? speed * 1.08 : speed) * dt;
+      if (o.air) o.flap += dt;
+      if (!o.passed && o.x + o.w < p.x) { o.passed = true; if (!o.tail) bypassed++; }
+    }
+    obs = obs.filter(o => o.x + o.w > -60);
+
+    // collision (slightly forgiving hitbox)
+    const px = p.x + 3, py = p.y - p.h + 3, pw = p.w - 6, ph = p.h - 4;
+    for (const o of obs) {
+      if (px < o.x + o.w - 2 && px + pw > o.x + 2 && py < o.y + o.h && py + ph > o.y + 2) { die(o); break; }
+    }
+  }
+
+  // -------- draw --------
+  const BYTES = [];
+  (function () {
+    const pool = ["41","41","41","41","41","41","90","90","00","41","41","CC","41","41"];
+    const runs = ["DE","AD","BE","EF"];
+    for (let i = 0; i < 300; i++) {
+      if (Math.random() < .03) { BYTES.push(...runs); i += 3; }
+      else BYTES.push(pool[(Math.random() * pool.length) | 0]);
+    }
+  })();
+  const ADDRS = Array.from({ length: 40 }, () => "0x7ffd" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0"));
+
+  function drawBg() {
+    ctx.font = `10px ${FONT}`; ctx.fillStyle = "rgba(255,92,108,.06)"; ctx.textBaseline = "top";
+    const step = 120;
+    for (let row = 0; row < 3; row++) {
+      const y = 40 + row * 42, off = (bgOff * (0.6 + row * .25)) % step;
+      for (let i = -1; i < W / step + 2; i++) {
+        const idx = Math.abs(Math.floor((bgOff * (0.6 + row * .25)) / step) + i + row * 7) % ADDRS.length;
+        ctx.fillText(ADDRS[idx], i * step - off + row * 37, y);
+      }
+    }
+  }
+
+  function drawGround() {
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, GROUND + .5); ctx.lineTo(W, GROUND + .5); ctx.stroke();
+    // dashes
+    ctx.strokeStyle = MUTE;
+    for (let x = -(groundOff % 24); x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, GROUND + 4.5); ctx.lineTo(x + 8, GROUND + 4.5); ctx.stroke(); }
+    // byte rows
+    ctx.font = `10px ${FONT}`; ctx.textBaseline = "top";
+    const cw = 22;
+    for (let row = 0; row < 3; row++) {
+      const off = (groundOff * (1 - row * .12)) , base = Math.floor(off / cw), fx = off % cw;
+      ctx.fillStyle = row === 0 ? "rgba(255,92,108,.28)" : row === 1 ? "rgba(255,92,108,.16)" : "rgba(255,92,108,.09)";
+      for (let i = 0; i < W / cw + 2; i++) {
+        const b = BYTES[(base + i + row * 51) % BYTES.length];
+        ctx.fillText(b, i * cw - fx, GROUND + 12 + row * 15);
+      }
+    }
+  }
+
+  function drawPlayer() {
+    const x = Math.round(p.x), y = Math.round(p.y - p.h), w = p.w, h = p.h;
+    ctx.strokeStyle = RED; ctx.lineWidth = 2;
+    ctx.fillStyle = state === "dead" ? "rgba(255,92,108,.35)" : "rgba(255,92,108,.12)";
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    // eye / core
+    ctx.fillStyle = RED2;
+    if (state === "dead") {
+      ctx.font = `bold 11px ${FONT}`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+      ctx.fillText("x", x + w / 2, y + h / 2 + 1); ctx.textAlign = "left";
+    } else if (p.blink > 0) {
+      ctx.fillRect(x + w / 2 - 3, y + h / 2, 6, 1.5);
+    } else {
+      ctx.beginPath(); ctx.arc(x + w / 2 + (p.duck ? 4 : 1), y + h / 2, p.duck ? 2.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // trailing bytes while running
+    if (state === "run" && p.onGround && !p.duck) {
+      ctx.fillStyle = "rgba(255,92,108,.35)"; ctx.font = `8px ${FONT}`; ctx.textBaseline = "middle";
+      const k = Math.floor(dist / 30) % 2;
+      ctx.fillText(k ? "41" : "90", x - 14, y + h - 4);
+    }
+  }
+
+  function drawObs(o) {
+    const x = Math.round(o.x), y = Math.round(o.y);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = RED;
+    if (o.air) {
+      // packet with flapping antenna lines
+      ctx.fillStyle = "rgba(255,92,108,.14)"; ctx.fillRect(x, y, o.w, o.h);
+      ctx.strokeRect(x + .75, y + .75, o.w - 1.5, o.h - 1.5);
+      const f = Math.sin(o.flap * 18) > 0 ? -5 : 5;
+      ctx.beginPath(); ctx.moveTo(x + 6, y + (f < 0 ? 0 : o.h)); ctx.lineTo(x + 1, y + (f < 0 ? 0 : o.h) + f); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + o.w - 6, y + (f < 0 ? 0 : o.h)); ctx.lineTo(x + o.w - 1, y + (f < 0 ? 0 : o.h) + f); ctx.stroke();
+      ctx.fillStyle = FG; ctx.font = `bold 8px ${FONT}`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+      ctx.fillText(o.l, x + o.w / 2, y + o.h / 2 + .5); ctx.textAlign = "left";
+      return;
+    }
+    ctx.fillStyle = "rgba(255,92,108,.08)"; ctx.fillRect(x, y, o.w, o.h);
+    ctx.strokeRect(x + .75, y + .75, o.w - 1.5, o.h - 1.5);
+    // inner rungs
+    ctx.strokeStyle = "rgba(255,92,108,.35)"; ctx.lineWidth = 1;
+    for (let yy = y + 6; yy < y + o.h - 3; yy += 6) { ctx.beginPath(); ctx.moveTo(x + 3, yy + .5); ctx.lineTo(x + o.w - 3, yy + .5); ctx.stroke(); }
+    // label
+    ctx.fillStyle = DIM; ctx.font = `8px ${FONT}`; ctx.textBaseline = "bottom"; ctx.textAlign = "center";
+    ctx.fillText(o.l, x + o.w / 2, y - 3); ctx.textAlign = "left";
+  }
+
+  function drawHud() {
+    ctx.font = `10px ${FONT}`; ctx.textBaseline = "top"; ctx.textAlign = "right";
+    ctx.fillStyle = DIM; ctx.fillText("HI " + hex(hi), W - 120, 14);
+    ctx.fillStyle = FG; ctx.fillText(hex(score), W - 20, 14);
+    ctx.textAlign = "left";
+    if (state === "run" && bypassed) { ctx.fillStyle = MUTE; ctx.fillText(`bypassed: ${bypassed}`, 20, 14); }
+  }
+
+  function centerText(lines) {
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const [txt, y, font, col] of lines) { ctx.font = `${font} ${FONT}`; ctx.fillStyle = col; ctx.fillText(txt, W / 2, y); }
+    ctx.textAlign = "left";
+  }
+
+  function draw() {
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    if (shake > 0) ctx.translate((Math.random() - .5) * 8 * shake / .35, (Math.random() - .5) * 6 * shake / .35);
+    drawBg();
+    drawGround();
+    for (const o of obs) drawObs(o);
+    drawPlayer();
+    for (const q of parts) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, q.life * 2)); ctx.fillStyle = q.col;
+      if (q.ch) { ctx.font = `bold 10px ${FONT}`; ctx.fillText(q.ch, q.x, q.y); } else ctx.fillRect(q.x, q.y, q.s, q.s);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    drawHud();
+
+    if (state === "idle") {
+      centerText([
+        ["./exploit_runner", 72, "bold 20px", RED],
+        ["smuggle the payload past every mitigation", 100, "11px", DIM],
+        ["[SPACE] / tap to run", 124, "11px", FG],
+      ]);
+    } else if (state === "dead") {
+      const blink = (performance.now() - deadAt) % 1000 < 650;
+      centerText([
+        [deathMsg, 70, "bold 18px", RED],
+        [`score ${hex(score)}  ·  ${bypassed} mitigation${bypassed === 1 ? "" : "s"} bypassed${newHi ? "  ·  new HI" : ""}`, 98, "bold 11px", FG],
+        [blink ? "[SPACE] / tap to retry" : "", 120, "11px", FG],
+      ]);
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", () => { last = performance.now(); });
+})();
+</script>
+</body>
+</html>
