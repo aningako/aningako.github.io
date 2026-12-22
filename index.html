@@ -39,7 +39,7 @@
   ::selection{background:rgba(0,255,95,.28)}
   :focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
-  .wrap{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:28px 16px 64px}
+  .wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:28px 16px 64px}
   .term{background:var(--panel);border:1px solid var(--line2);border-radius:10px;
         box-shadow:0 0 0 1px rgba(0,255,95,.04),0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(0,255,95,.05);
         backdrop-filter:blur(3px);overflow:hidden}
@@ -124,8 +124,9 @@
   .boot .ok{color:var(--green)}
   @media (prefers-reduced-motion:reduce){.cursor{animation:none}.card{transition:none}#rain{display:none}}
   .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
-  .hero .ascii{flex:0 0 auto}
-  .runner-box{flex:1 1 380px;max-width:470px;margin-left:auto}
+  .hero-l{flex:1 1 380px;min-width:0}
+  .hero-l .cmd:first-of-type{margin-top:22px}
+  .runner-box{flex:1 1 420px;max-width:620px;margin-left:auto}
   .runner-box iframe{display:block;width:100%;height:250px;border:0;background:transparent;border-radius:10px}
   .runner-cap{font-size:11px;text-align:right;margin-top:4px}
   @media (max-width:760px){.runner-box{max-width:none;margin-left:0}}
@@ -141,6 +142,7 @@
       <div class="boot" id="boot" aria-hidden="true"></div>
 
 <div class="hero">
+<div class="hero-l">
 <pre class="ascii" aria-label="aning">
   █████╗ ███╗   ██╗██╗███╗   ██╗ ██████╗
  ██╔══██╗████╗  ██║██║████╗  ██║██╔════╝
@@ -148,12 +150,6 @@
  ██╔══██║██║╚██╗██║██║██║╚██╗██║██║   ██║
  ██║  ██║██║ ╚████║██║██║ ╚████║╚██████╔╝
  ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═══╝ ╚═════╝</pre>
-<div class="runner-box">
-  <iframe id="runner" src="/run/?embed" title="exploit_runner: a small game" scrolling="no"></iframe>
-  <div class="runner-cap"><span class="muted">bored? click it ·</span> <a href="/run/">fullscreen ↗</a></div>
-</div>
-</div>
-
       <div class="cmd"><span class="p">❯</span> <span class="c">whoami</span></div>
       <div class="out">
         <dl class="who">
@@ -163,6 +159,12 @@
           <dt>location</dt><dd><span class="muted">/dev/null</span></dd>
         </dl>
       </div>
+</div>
+<div class="runner-box">
+  <iframe id="runner" src="/run/?embed" title="exploit_runner: a small game" scrolling="no"></iframe>
+  <div class="runner-cap"><span class="muted">bored? click it ·</span> <a href="/run/">fullscreen ↗</a></div>
+</div>
+</div>
 
       <div class="cmd"><span class="p">❯</span> <span class="c">cat</span> <span class="path">experience.log</span></div>
       <div class="out log">
