@@ -1,0 +1,62 @@
+{
+ "t": 1798290548487,
+ "data": {
+  "hookcast": {
+   "stars": 1,
+   "tag": "v1.0.5",
+   "url": "https://github.com/aningako/hookcast/releases/tag/v1.0.5"
+  },
+  "tiktok-webos": {
+   "stars": 1,
+   "tag": "v2.6.4",
+   "url": "https://github.com/aningako/tiktok-webos/releases/tag/v2.6.4"
+  },
+  "browser-webos": {
+   "stars": 0,
+   "tag": "v1.10.7",
+   "url": "https://github.com/aningako/browser-webos/releases/tag/v1.10.7"
+  },
+  "chats": {
+   "stars": 1,
+   "tag": "v1.4.12",
+   "url": "https://github.com/aningako/chats/releases/tag/v1.4.12"
+  },
+  "aning-vault": {
+   "stars": 1
+  },
+  "netaudit": {
+   "stars": 0
+  },
+  "iptv-webos": {
+   "stars": 1,
+   "tag": "v1.1.3",
+   "url": "https://github.com/aningako/iptv-webos/releases/tag/v1.1.3"
+  },
+  "sshterm-webos": {
+   "stars": 1,
+   "tag": "v1.0.0",
+   "url": "https://github.com/aningako/sshterm-webos/releases/tag/v1.0.0"
+  },
+  "openvpn-webos": {
+   "stars": 1,
+   "tag": "v1.0.2",
+   "url": "https://github.com/aningako/openvpn-webos/releases/tag/v1.0.2"
+  },
+  "hyper-boom": {
+   "stars": 1,
+   "tag": "v1.1.0",
+   "url": "https://github.com/aningako/hyper-boom/releases/tag/v1.1.0"
+  },
+  "digital-rain-screensaver": {
+   "stars": 1,
+   "tag": "v1.0.0",
+   "url": "https://github.com/aningako/digital-rain-screensaver/releases/tag/v1.0.0"
+  },
+  "yt-adskip-userscript": {
+   "stars": 2
+  },
+  "pfsense-theme-terminal": {
+   "stars": 1
+  }
+ }
+}

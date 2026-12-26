@@ -69,6 +69,20 @@
   .card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:14px 14px 12px;
         background:linear-gradient(180deg,rgba(0,255,95,.035),rgba(0,0,0,.15));transition:border-color .2s,transform .2s,box-shadow .2s}
   .card:hover{border-color:var(--green);transform:translateY(-2px);box-shadow:0 0 22px rgba(0,255,95,.12)}
+  .thumb{position:relative;display:block;width:calc(100% + 28px);margin:-14px -14px 12px;padding:0;border:0;border-bottom:1px solid var(--line);
+         border-radius:7px 7px 0 0;overflow:hidden;background:#030504;aspect-ratio:16/9;font:inherit;color:inherit;text-align:left}
+  button.thumb{cursor:zoom-in}
+  .thumb img{display:block;width:100%;height:100%;object-fit:cover;opacity:.82;transition:opacity .2s}
+  .card:hover .thumb img{opacity:1}
+  .thumb .n{position:absolute;right:8px;bottom:8px;font-size:10px;padding:1px 7px;border-radius:99px;background:rgba(0,0,0,.75);color:var(--green2)}
+  .thumb.tty{display:flex;align-items:center;padding:0 16px}
+  .thumb.tty pre{margin:0;font:12px/1.9 inherit;font-family:inherit;color:var(--green);opacity:.85;overflow:hidden}
+  #view{border:1px solid var(--line2);border-radius:10px;background:#050807;color:var(--fg);padding:12px;max-width:min(1280px,94vw);max-height:94vh;overflow:hidden}
+  #view::backdrop{background:rgba(0,0,0,.85)}
+  #view img{display:block;margin:0 auto;max-width:100%;max-height:calc(94vh - 80px)}
+  #view .row{display:flex;align-items:center;gap:8px;margin-top:10px}
+  #view .cap{flex:1;font-size:12px;color:var(--dim)}
+  #view .btn{cursor:pointer}
   .card h3{margin:0 0 2px;font-size:15px;color:#fff}
   .card h3 a{color:#fff}
   .card .perm{color:var(--mute);font-size:11px;margin-bottom:8px}
@@ -229,29 +243,42 @@
   </div>
   <footer><span class="stat"><span>made by aning · hosted on GitHub Pages · <a href="/ip/">./ip_trace</a> · <a href="/run/">./exploit_runner</a></span><span id="visits" hidden>visits: <b></b></span></span></footer>
 </main>
+<dialog id="view" aria-label="Screenshots">
+  <img alt="">
+  <div class="row"><span class="cap"></span>
+    <button type="button" class="btn" data-step="-1" aria-label="Previous">◀</button>
+    <button type="button" class="btn" data-step="1" aria-label="Next">▶</button>
+    <button type="button" class="btn" data-close>close</button></div>
+</dialog>
 
 <script>
 const PROJECTS = [
-  {repo:"hookcast", name:"HookCast", cat:"app", tags:["flutter","fishing","forecast"],
+  {repo:"hookcast", shots:["Today", "Fish ranking", "7-day outlook", "Knots"], name:"HookCast", cat:"app", tags:["flutter","fishing","forecast"],
    live:"https://aningako.github.io/hookcast/",
    desc:"Surf & shore fishing forecast for the Zambales–Bataan coast — solunar bite windows, live tides, fish scoring, rig & knot guides. One Flutter codebase: Android, iOS, desktop & web."},
-  {repo:"tiktok-webos", rel:true, name:"TikTok for webOS", cat:"tv", tags:["lg-tv","homebrew","video"],
+  {repo:"tiktok-webos", shots:["For You feed"], rel:true, name:"TikTok for webOS", cat:"tv", tags:["lg-tv","homebrew","video"],
    desc:"TikTok on your LG TV. Remote-friendly feed with smooth playback, built to dodge the TV's video decoder limits."},
-  {repo:"browser-webos", rel:true, name:"Browser Plus", cat:"tv", tags:["lg-tv","homebrew","ad blocker"],
+  {repo:"browser-webos", shots:["Start screen", "Address bar on the TV", "Settings"], rel:true, name:"Browser Plus", cat:"tv", tags:["lg-tv","homebrew","ad blocker"],
    desc:"Web browser for rooted LG TVs with a built-in ad blocker, tabs, copy/paste and live TV or HDMI in a floating window."},
-  {repo:"iptv-webos", rel:true, name:"IPTV Player", cat:"tv", tags:["lg-tv","homebrew","live tv"],
+  {repo:"chats", rel:true, dl:"https://github.com/aningako/chats/releases", thumb:true, name:"Chats", cat:"app", tags:["mac","windows","messenger"],
+   desc:"Lightweight, dark-only desktop app for Facebook Messenger chats, with native notifications and sounds. Not affiliated with Meta."},
+  {repo:"aning-vault", shots:["Codes","Amber accent","Settings","Locked"], name:"aning vault", cat:"web", tags:["chrome","2fa","security"],
+   desc:"Personal 2FA authenticator for Chrome. Encrypted, local and terminal style."},
+  {repo:"netaudit", term:["$ netaudit          # full audit","$ netaudit live     # live usage","$ netaudit speed    # % of plan","$ netaudit devices  # LAN list"], name:"netaudit", cat:"term", tags:["network","python","audit"],
+   desc:"Network audit and bandwidth observer for the terminal: ISP speed test, live usage per app or device. One Python file, no dependencies."},
+  {repo:"iptv-webos", shots:["Channel list"], rel:true, name:"IPTV Player", cat:"tv", tags:["lg-tv","homebrew","live tv"],
    desc:"IPTV player for LG TVs with a built-in playlist, channel list and remote-first controls."},
-  {repo:"sshterm-webos", rel:true, name:"SSH Terminal", cat:"tv", tags:["lg-tv","homebrew","ssh"],
+  {repo:"sshterm-webos", shots:["Hosts", "Local shell on the TV"], rel:true, name:"SSH Terminal", cat:"tv", tags:["lg-tv","homebrew","ssh"],
    desc:"A real SSH client on your TV. Connect to your servers from the couch."},
-  {repo:"openvpn-webos", rel:true, name:"OpenVPN for webOS", cat:"tv", tags:["lg-tv","homebrew","vpn"],
+  {repo:"openvpn-webos", shots:["Connected", "Add a profile"], rel:true, name:"OpenVPN for webOS", cat:"tv", tags:["lg-tv","homebrew","vpn"],
    desc:"OpenVPN client for LG TVs. Import your .ovpn profile and connect from the TV."},
-  {repo:"hyper-boom", rel:true, name:"hyper-boom", cat:"term", tags:["hyper","plugin","terminal"],
+  {repo:"hyper-boom", term:["$ echo hello  ·:*✦*:·","$ wow     # green sparks","$ shake   # screen shake","$ boom    # sparks off / on"], rel:true, name:"hyper-boom", cat:"term", tags:["hyper","plugin","terminal"],
    desc:"Typing explosions for the Hyper terminal. Rainbow sparks with `wow`, optional screen shake with `shake`."},
-  {repo:"digital-rain-screensaver", rel:true, name:"Digital Rain", cat:"win", tags:["windows","screensaver","c#"],
+  {repo:"digital-rain-screensaver", shots:["Screensaver"], rel:true, name:"Digital Rain", cat:"win", tags:["windows","screensaver","c#"],
    desc:"Green falling-character code rain screensaver for Windows 10/11."},
-  {repo:"yt-adskip-userscript", name:"YT AdSkip", cat:"web", tags:["userscript","youtube"],
+  {repo:"yt-adskip-userscript", term:["// ==UserScript==","// hide ad boxes: CSS","// video ad: fast-skip","// network: untouched"], name:"YT AdSkip", cat:"web", tags:["userscript","youtube"],
    desc:"Lightweight userscript that hides YouTube ads and fast-skips video ads using only DOM/CSS, with no request tampering."},
-  {repo:"pfsense-theme-terminal", name:"pfSense Terminal theme", cat:"web", tags:["pfsense","css","theme"],
+  {repo:"pfsense-theme-terminal", term:["System / Theme","  background: black","  text:       green","  look:       terminal"], name:"pfSense Terminal theme", cat:"web", tags:["pfsense","css","theme"],
    desc:"Black-and-green \"Terminal\" CSS theme for the pfSense web UI."},
 ];
 const KIND = {tv:"tv", term:"term", win:"win", web:"web", app:"app"};
@@ -259,15 +286,24 @@ const grid = document.getElementById("grid");
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code class="out">$1</code>');
 
+// preview on top of each card: screenshot (opens the viewer), icon, or a few terminal lines
+function thumb(p){
+  const img = alt => `<img src="img/${p.repo}-t.webp" width="640" height="360" loading="lazy" alt="${alt}">`;
+  if (p.shots) return `<button type="button" class="thumb" data-shots="${p.repo}" aria-label="Screenshots of ${esc(p.name)}">${img("")}${p.shots.length > 1 ? `<span class="n">${p.shots.length} shots</span>` : ""}</button>`;
+  if (p.thumb) return `<div class="thumb">${img("")}</div>`;
+  return `<div class="thumb tty" aria-hidden="true"><pre>${p.term.map(esc).join("\n")}</pre></div>`;
+}
+
 grid.innerHTML = PROJECTS.map(p => `
   <article class="card" data-cat="${p.cat}" id="p-${p.repo}">
+    ${thumb(p)}
     <h3><a href="https://github.com/aningako/${p.repo}" rel="noopener">${esc(p.name)}</a></h3>
     <div class="perm">drwxr-xr-x aning ${p.repo}/ <span class="stars" data-stars></span></div>
     <p>${fmt(p.desc)}</p>
     <div class="tags">${p.tags.map(t => `<span class="tag ${KIND[p.cat]}">${esc(t)}</span>`).join("")}</div>
     <div class="actions">
       <a class="btn" href="https://github.com/aningako/${p.repo}" rel="noopener">source</a>
-      <a class="btn dl" data-dl ${p.rel ? `href="https://github.com/aningako/${p.repo}/releases/latest"` : "hidden"} rel="noopener">download</a>
+      <a class="btn dl" data-dl ${p.rel ? `href="${p.dl || `https://github.com/aningako/${p.repo}/releases/latest`}"` : "hidden"} rel="noopener">download</a>
       ${p.live ? `<a class="btn" href="${p.live}" rel="noopener">live</a>` : ""}
       <span class="ver" data-ver></span>
     </div>
@@ -280,13 +316,40 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
   grid.querySelectorAll(".card").forEach(c => c.hidden = !(f === "all" || c.dataset.cat === f));
 }));
 
-// live release + stars from the GitHub API (page works fine without it)
+// screenshot viewer
+const view = document.getElementById("view"), vImg = view.querySelector("img"), vCap = view.querySelector(".cap");
+let vP = null, vI = 0;
+function show(i){
+  const n = vP.shots.length;
+  vI = (i + n) % n;
+  vImg.src = `img/${vP.repo}-${vI + 1}.webp`;
+  vImg.alt = `${vP.name}: ${vP.shots[vI]}`;
+  vCap.textContent = `${vP.name} · ${vP.shots[vI]}` + (n > 1 ? `  [${vI + 1}/${n}]` : "");
+  view.querySelectorAll("[data-step]").forEach(b => b.hidden = n < 2);
+}
+grid.addEventListener("click", e => {
+  const b = e.target.closest("[data-shots]");
+  if (!b) return;
+  vP = PROJECTS.find(p => p.repo === b.dataset.shots); show(0); view.showModal();
+});
+view.addEventListener("click", e => {
+  const b = e.target.closest("[data-step]");
+  if (b) show(vI + +b.dataset.step); else if (e.target !== vImg) view.close();
+});
+view.addEventListener("keydown", e => { if (e.key === "ArrowRight") show(vI + 1); else if (e.key === "ArrowLeft") show(vI - 1); });
+
+// stars + latest releases: one small file kept up to date by scripts/update_meta.py.
+// If it is missing or older than 4 days, ask the GitHub API directly (page works fine without either).
+const META = location.hostname === "aningako.github.io" ? "https://raw.githubusercontent.com/aningako/aningako.github.io/main/meta.json" : "meta.json";
 const CACHE_KEY = "gh-cache-v1";
 async function gh(path){ const r = await fetch("https://api.github.com/" + path); if(!r.ok) throw r.status; return r.json(); }
 async function loadMeta(){
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch {}
-  if (!cache || Date.now() - cache.t > 3600e3) {
+  let file = null;
+  try { const m = await (await fetch(META)).json(); if (Date.now() - m.t < 4 * 864e5) file = m; } catch {}
+  if (file) cache = file;
+  else if (!cache || Date.now() - cache.t > 3600e3) {
     const data = {};
     await Promise.all(PROJECTS.map(async p => {
       data[p.repo] = {};
@@ -300,7 +363,7 @@ async function loadMeta(){
   for (const p of PROJECTS) {
     const d = cache.data[p.repo] || {}, card = document.getElementById("p-" + p.repo);
     if (d.stars) card.querySelector("[data-stars]").textContent = "★ " + d.stars;
-    if (d.url) { const a = card.querySelector("[data-dl]"); a.href = d.url; a.hidden = false; card.querySelector("[data-ver]").textContent = d.tag; }
+    if (d.url) { const a = card.querySelector("[data-dl]"); a.href = p.dl || d.url; a.hidden = false; card.querySelector("[data-ver]").textContent = d.tag; }
   }
 }
 loadMeta();
