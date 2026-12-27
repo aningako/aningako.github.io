@@ -1,5 +1,5 @@
 {
- "t": 1798290548487,
+ "t": 1798332441087,
  "data": {
   "hookcast": {
    "stars": 1,
@@ -8,11 +8,11 @@
   },
   "tiktok-webos": {
    "stars": 1,
-   "tag": "v2.6.4",
-   "url": "https://github.com/aningako/tiktok-webos/releases/tag/v2.6.4"
+   "tag": "v2.7.0",
+   "url": "https://github.com/aningako/tiktok-webos/releases/tag/v2.7.0"
   },
   "browser-webos": {
-   "stars": 0,
+   "stars": 1,
    "tag": "v1.10.7",
    "url": "https://github.com/aningako/browser-webos/releases/tag/v1.10.7"
   },
@@ -25,7 +25,7 @@
    "stars": 1
   },
   "netaudit": {
-   "stars": 0
+   "stars": 1
   },
   "iptv-webos": {
    "stars": 1,
