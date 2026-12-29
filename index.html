@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script>/* TVs: light version, constant redraws can crash them */ if (/Web0S|webOS|SmartTV|SMART-TV|Tizen/i.test(navigator.userAgent)) document.documentElement.classList.add("lite");</script>
 <style>
   :root{
     --bg:#050807; --panel:rgba(8,14,11,.82); --line:#123322; --line2:#1d4a31;
@@ -138,6 +139,12 @@
   .boot .ok{color:var(--green)}
   .boot .nw{white-space:nowrap}
   @media (prefers-reduced-motion:reduce){.cursor{animation:none}.card{transition:none}#rain{display:none}}
+  .lite{scroll-behavior:auto}
+  .lite #rain,.lite body::after,.lite .runner-box{display:none}
+  .lite .term{backdrop-filter:none;box-shadow:none;background:#080e0b}
+  .lite pre.ascii{text-shadow:none}
+  .lite .cursor{animation:none}
+  .lite .card,.lite .card:hover{transition:none;transform:none;box-shadow:none}
   .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .hero-l{flex:1 1 380px;min-width:0}
   .hero-l .cmd:first-of-type{margin-top:16px}
@@ -177,7 +184,8 @@
       </div>
 </div>
 <div class="runner-box">
-  <iframe id="runner" src="/run/?embed" title="exploit_runner: a small game" scrolling="no"></iframe>
+  <iframe id="runner" title="exploit_runner: a small game" scrolling="no"></iframe>
+  <script>if (!document.documentElement.classList.contains("lite")) document.getElementById("runner").src = "/run/?embed";</script>
   <div class="runner-cap"><span class="muted">bored? click it ·</span> <a href="/run/">fullscreen ↗</a></div>
 </div>
 </div>
@@ -369,7 +377,7 @@ async function loadMeta(){
 loadMeta();
 
 // boot sequence
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("lite");
 const bootLines = [
   "[ <span class='ok'>OK</span> ] mounted /home/aning",
   "[ <span class='ok'>OK</span> ] started hyper-boom.service",
